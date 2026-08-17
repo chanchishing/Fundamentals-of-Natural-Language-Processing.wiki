@@ -111,7 +111,7 @@ Using simple Unix command-line tools to examine Shakespeare's vocabulary demonst
 
 ### 1. English Corpora Size Comparison
 
-| Corpus Source | Tokens ($N$) | Vocabulary ($\|V\|$) | Characteristics |
+| Corpus Source | Tokens<br> ($N$) | Vocabulary<br> ($\|V\|$) | Characteristics |
 | --- | --- | --- | --- |
 | **Switchboard (Spoken)** | 2.4 Million | ~20,000 types | Spoken vocabulary is highly constrained. Native speakers use only a small subset of their lexical repertoire in daily speech. |
 | **Common Crawl (Web)** | 600 Billion | Massive count | Diverse web-scraped content containing immense variety and noise. |
@@ -123,11 +123,11 @@ Using simple Unix command-line tools to examine Shakespeare's vocabulary demonst
 
 Heaps' Law (also known as Herdan's Law) models vocabulary growth:
 
-$$|V| = k N^eta$$
+$$|V| = k N^\beta$$
 
 #### Parameter Definition
-* $k$ and $eta$ are positive constants.
-* $0 < eta < 1$. Typical values for $eta$ range from $0.44$ to $0.56$.
+* $k$ and $\beta$ are positive constants.
+* $0 < \beta < 1$. Typical values for $\eta$ range from $0.44$ to $0.56$.
 * *Intuition:* The vocabulary size of a text grows slightly faster than the square root of its token length.
 
 ```
@@ -146,9 +146,9 @@ Vocabulary Size |V|
 ```
 
 #### Biphasic Slope Growth (AP-Math Intuition)
-* **Initial Phase ($eta pprox 1.0$):** At the beginning of a corpus, we see a nearly linear relationship. We are rapidly encountering both core grammatical function words (which are highly frequent and limited in number) and initial content words.
-* **Secondary Phase ($eta pprox 0.5$):** Once the core closed-class function words have mostly appeared, vocabulary growth slows to a sublinear power curve. Only open-class content words (like names, technical terms, and new verbs) continue to appear.
-* **The OOV Problem:** Because sublinear growth never flattens out completely (the derivative is always positive, $rac{d|V|}{dN} > 0$), no fixed-size vocabulary can ever eliminate Out-Of-Vocabulary (OOV) items. Machine learning models deployed in the wild will constantly encounter unknown words, necessitating subword-level algorithms.
+* **Initial Phase ($\eta pprox 1.0$):** At the beginning of a corpus, we see a nearly linear relationship. We are rapidly encountering both core grammatical function words (which are highly frequent and limited in number) and initial content words.
+* **Secondary Phase ($\beta pprox 0.5$):** Once the core closed-class function words have mostly appeared, vocabulary growth slows to a sublinear power curve. Only open-class content words (like names, technical terms, and new verbs) continue to appear.
+* **The OOV Problem:** Because sublinear growth never flattens out completely (the derivative is always positive, $\drac{d|V|}{dN} > 0$), no fixed-size vocabulary can ever eliminate Out-Of-Vocabulary (OOV) items. Machine learning models deployed in the wild will constantly encounter unknown words, necessitating subword-level algorithms.
 
 ---
 
