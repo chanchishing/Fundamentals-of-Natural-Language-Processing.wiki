@@ -42,18 +42,11 @@ In NLP, defining a "word" is highly complex and task-dependent. Consider this sa
 
 ### 1. Inflectional Morphology
 * **Core Definition:** Combines stems and affixes where the resulting word retains the same syntactic word class (part of speech) and has a transparently, systematically related semantic meaning.
-  * *Examples:* *walk* $
-ightarrow$ *walked* / *walking* (all verbs), *cat* $
-ightarrow$ *cats* (all nouns). The difference is purely grammatical (tense, aspect, number).
+  * *Examples:* *walk* $\rightarrow$ *walked* / *walking* (all verbs), *cat* $\rightarrow$ *cats* (all nouns). The difference is purely grammatical (tense, aspect, number).
 * **English Simplicity:** English inflectional morphology is extremely sparse, relying heavily on word order to convey meaning. Nouns only mark plural ($-s$) and possessive ($'s$). Verbs only have 12 morphological inflections for tense and aspect (e.g., progressive $-ing$, past $-ed$).
 * **High-Frequency Irregulars:** English contains frequent irregular forms that defy systematic rules and must be handled as special cases:
-  * *Plurals:* *mouse* $
-ightarrow$ *mice*, *goose* $
-ightarrow$ *geese*, *ox* $
-ightarrow$ *oxen*.
-  * *Verb Tenses:* *eat* $
-ightarrow$ *ate* / *eaten* (no *"eated"*), *cut* $
-ightarrow$ *cut* / *cut* (no *"cuted"*).
+  * *Plurals:* *mouse* $\rightarrow$ *mice*, *goose* $\rightarrow$ *geese*, *ox* $\rightarrow$ *oxen*.
+  * *Verb Tenses:* *eat* $\rightarrow$ *ate* / *eaten* (no *"eated"*), *cut* $\rightarrow$ *cut* / *cut* (no *"cuted"*).
 
 ### 2. Derivational Morphology
 * **Core Definition:** Alters the word class (part of speech), core lexical meaning, or syntactic argument structure of the stem.
