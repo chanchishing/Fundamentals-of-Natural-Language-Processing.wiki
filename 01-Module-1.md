@@ -148,7 +148,7 @@ Vocabulary Size |V|
 #### Biphasic Slope Growth (AP-Math Intuition)
 * **Initial Phase ($\eta pprox 1.0$):** At the beginning of a corpus, we see a nearly linear relationship. We are rapidly encountering both core grammatical function words (which are highly frequent and limited in number) and initial content words.
 * **Secondary Phase ($\beta pprox 0.5$):** Once the core closed-class function words have mostly appeared, vocabulary growth slows to a sublinear power curve. Only open-class content words (like names, technical terms, and new verbs) continue to appear.
-* **The OOV Problem:** Because sublinear growth never flattens out completely (the derivative is always positive, $\drac{d|V|}{dN} > 0$), no fixed-size vocabulary can ever eliminate Out-Of-Vocabulary (OOV) items. Machine learning models deployed in the wild will constantly encounter unknown words, necessitating subword-level algorithms.
+* **The OOV Problem:** Because sublinear growth never flattens out completely (the derivative is always positive, $\dfrac{d|V|}{dN} > 0$), no fixed-size vocabulary can ever eliminate Out-Of-Vocabulary (OOV) items. Machine learning models deployed in the wild will constantly encounter unknown words, necessitating subword-level algorithms.
 
 ---
 
@@ -166,8 +166,7 @@ Vocabulary Size |V|
 
 > **Max Match Greedy Examples:**
 > * **✔ Success on English:** `"thecatinthe"` segments correctly into `"the"`, `"cat"`, `"in"`, `"the"`.
-> * **✘ Failure on English:** `"thetable..."` greedily matches `"theta"` (if in the dictionary), leaving `"ble..."` $
-ightarrow$ triggers a cascade of errors.
+> * **✘ Failure on English:** `"thetable..."` greedily matches `"theta"` (if in the dictionary), leaving `"ble..."` $\rightarrow$ triggers a cascade of errors.
 > * **✔ Chinese Utility:** Chinese characters represent individual morphemes, making character-by-character fallback highly effective. While Max Match is not optimal for alphabetic languages, it is heavily utilized as a baseline and as a component in modern subword tokenizers (e.g., Google's WordPiece algorithm).
 
 ---
