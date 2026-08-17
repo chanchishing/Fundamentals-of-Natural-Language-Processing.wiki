@@ -52,9 +52,7 @@ In NLP, defining a "word" is highly complex and task-dependent. Consider this sa
 * **Core Definition:** Alters the word class (part of speech), core lexical meaning, or syntactic argument structure of the stem.
   * *Example:* Noun *care* + derivational suffix $-ful$ (Adjective: *careful*) + derivational suffix $-ly$ (Adverb: *carefully*).
 * **Quasi-Systematicity:** Derivational processes appear rule-like but feature rampant exceptions, arbitrary restrictions, and semantic gaps.
-  * *Example:* *clue* $
-ightarrow$ *clueless* is widely accepted, but *clue* $
-ightarrow$ *clueful* is non-standard.
+  * *Example:* *clue* $\rightarrow$ *clueless* is widely accepted, but *clue* $\rightarrow$ *clueful* is non-standard.
 * **Idiosyncratic Drift & Lexicalization:** Derivational combinations become "lexicalized" (stored directly as independent entries in the human mental lexicon) and undergo independent semantic drift over time.
   * *Example:* An automotive *"transmission"* carries technical meanings far beyond the literal compositional sum of *transmit* + $-tion$.
 * **Sequential Chain Example:** 
