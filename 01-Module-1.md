@@ -286,19 +286,24 @@ $$V_8 = \\{\\_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low, newer\\
 * **Character to Byte-Level:** Standard character-level BPE is inefficient for multilingual models as it must track thousands of distinct characters (e.g., CJKV, Devanagari). Modern tokenizers (like GPT-2, GPT-4, Llama) operate directly on individual bytes of UTF-8 encoded text.
 * **Initial Vocabulary Guarantee:** Because any Unicode character encodes to UTF-8 as a sequence of 1 to 4 bytes, and there are only 256 possible byte values, the initial base vocabulary of byte-level BPE is tiny: exactly 256 bytes plus optional special tokens.
 * **Zero Unknown Bytes:** Since every string can be decomposed into bytes, there are mathematically zero unknown characters or Out-of-Vocabulary (OOV) tokens. GPT-2 initialized with 257 tokens and learned 50,000 merges, resulting in a 50,257-size vocabulary.
-* **Tokenization Oddities:** Empirical merges can lead to odd splits. For example, GPT-2 splits the unknown name *“Kilauea”* into 4 subwords, separates possessives (*“world's”* $
-ightarrow$ *“world”* + *“'s”*), and segments *“volcanoes”* into *“volcan”* and *“o's”* (rather than root+suffix).
+* **Tokenization Oddities:** Empirical merges can lead to odd splits. For example, GPT-2 splits the unknown name *“Kilauea”* into 4 subwords, separates possessives (*“world's”* $\rightarrow$ *“world”* + *“'s”*), and segments *“volcanoes”* into *“volcan”* and *“o's”* (rather than root+suffix).
 
 ### 2. Tokenization Heuristics & Vocabulary Sizes
 * **BPE vs. WordPiece vs. Unigram (ULM):** BPE uses raw frequency of adjacent pairs as its merge heuristic, which can merge coincidental pairs. WordPiece uses Mutual Information (MI) instead, while Unigram uses probabilistic pruning.
 
 > **WordPiece Mutual Information Formula:**
-> $$	ext{Mutual Information}(X, Y) = rac{	ext{Frequency}(X, Y)}{	ext{Frequency}(X) 	imes 	ext{Frequency}(Y)}$$
+
+>>$$ \text{Mutual Information}(X, Y) = \frac{\text{Frequency}(X, Y)}{\text{Frequency}(X) \times \text{Frequency}(Y)} $$
+
 > By dividing the joint frequency by the product of individual frequencies, WordPiece prioritizes pairs that appear together far more often than would be predicted by random chance, avoiding merging high-frequency coincidental symbols.
+
+
 
 * **Encoding Differences:** BPE segments test text by applying learned merges greedily in their discovery order. WordPiece, on the other hand, ignores merges entirely and uses the **Max Match** (longest match) algorithm to segment text into vocabulary entries.
 * **Vocabulary Size Trade-offs:** Smaller vocabularies have a lower memory footprint (fewer embedding parameters) but cause text to split into more tokens, inflating sequence length. Large vocabularies (e.g., Llama 3 at 128K, Gemma at 250K) keep sequences short and efficient.
-* **Sequence Quadratic Cost:** Because Transformer self-attention complexity scales **quadratically** ($\mathcal{O}(N^2)$) with sequence length $N$, longer token sequences significantly increase computational costs during training and inference, and increase API costs.
+* **Sequence Quadratic Cost:** Because Transformer self-attention complexity scales **quadratically**  ($\mathcal{O}(N^2)$ ) with sequence length $N$, longer token sequences significantly increase computational costs during training and inference, and increase API costs.
+
+
 
 ---
 
@@ -316,16 +321,12 @@ ightarrow$ *“world”* + *“'s”*), and segments *“volcanoes”* into *“
 
 ### 2. The Multilingual Token Bias
 * **English Dominance:** Multilingual tokenizers are trained on web-scraped data heavily dominated by English (~90%+). Thus, the learned vocabulary slots are consumed almost entirely by English words and morphemes, underrepresenting other languages.
-* **Spanish Over-Segmentation:** While standard English words are single tokens (*'juice'*, *'ginger'*), Spanish translations are fragmented into tiny pieces (*hondo* $
-ightarrow$ *h* + *ondo*, *jugo* $
-ightarrow$ *j* + *ugo*, *nuez* $
-ightarrow$ *n* + *uez*, *jengibre* $
-ightarrow$ *j* + *eng* + *ib* + *re*).
+* **Spanish Over-Segmentation:** While standard English words are single tokens (*'juice'*, *'ginger'*), Spanish translations are fragmented into tiny pieces (*hondo* $\rightarrow$ *h* + *ondo*, *jugo* $\rightarrow$ *j* + *ugo*, *nuez* $\rightarrow$ *n* + *uez*, *jengibre* $\rightarrow$ *j* + *eng* + *ib* + *re*).
 
 > **Spanish Recipe Case Study Token Counts:**
-> * **English Sentence (14 words):** 18 tokens total ($pprox 1.2$ tokens per word)
+> * **English Sentence (14 words):** 18 tokens total ($\approx 1.2$ tokens per word)
 >   * *In a deep bowl, mix the orange juice with the sugar, ginger, and nutmeg.*
-> * **Spanish Sentence (16 words):** 33 tokens total ($pprox 2.1$ tokens per word)
+> * **Spanish Sentence (16 words):** 33 tokens total ($\approx 2.1$ tokens per word)
 >   * *En un recipiente hondo, mezclar el jugo de naranja con el azúcar, jengibre, y nuez moscada.*
 > * Low-resource languages suffer even worse, often splitting words into individual characters.
 
