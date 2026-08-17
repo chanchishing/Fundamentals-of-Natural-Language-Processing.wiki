@@ -1,32 +1,21 @@
 # NLP Module 1 Complete Study Guide: Words, Tokens, and Morphology
 
 ## Table of Contents
-1. [Slide 1: Title Slide](#slide-1-title-slide)
-2. [Slide 2: What is a Word? The Complexities of Token Counting](#slide-2-what-is-a-word-the-complexities-of-token-counting)
-3. [Slide 3: Linguistic Morphology: Stems, Morphemes, and Processes](#slide-3-linguistic-morphology-stems-morphemes-and-processes)
-4. [Slide 4: Morphological Typology & Cross-Linguistic Diversity](#slide-4-morphological-typology--cross-linguistic-diversity)
-5. [Slide 5: The Text Normalization Pipeline & The Shakespeare Study](#slide-5-the-text-normalization-pipeline--the-shakespeare-study)
-6. [Slide 6: Vocabulary Growth & Out-Of-Vocabulary (OOV) Challenges](#slide-6-vocabulary-growth--out-of-vocabulary-oov-challenges)
-7. [Slide 7: Word Segmentation, Sentence Boundaries, & Max Match](#slide-7-word-segmentation-sentence-boundaries--max-match)
-8. [Slide 8: Subword Tokenization: The BPE Algorithm](#slide-8-subword-tokenization-the-bpe-algorithm)
-9. [Slide 9: BPE Dry Run (Part 1): Training and Learned Merges](#slide-9-bpe-dry-run-part-1-training-and-learned-merges)
-10. [Slide 10: BPE Dry Run (Part 2): Tokenizing Unseen Text](#slide-10-bpe-dry-run-part-2-tokenizing-unseen-text)
-11. [Slide 11: Subword Tokenization: BPE in Practice & Variations](#slide-11-subword-tokenization-bpe-in-practice--variations)
-12. [Slide 12: Pretokenization, SuperBPE, & Multilingual Bias](#slide-12-pretokenization-superbpe--multilingual-bias)
+1. [Slide 1: What is a Word? The Complexities of Token Counting](#slide-1-what-is-a-word-the-complexities-of-token-counting)
+2. [Slide 2: Linguistic Morphology: Stems, Morphemes, and Processes](#slide-2-linguistic-morphology-stems-morphemes-and-processes)
+3. [Slide 3: Morphological Typology & Cross-Linguistic Diversity](#slide-3-morphological-typology--cross-linguistic-diversity)
+4. [Slide 4: The Text Normalization Pipeline & The Shakespeare Study](#slide-4-the-text-normalization-pipeline--the-shakespeare-study)
+5. [Slide 5: Vocabulary Growth & Out-Of-Vocabulary (OOV) Challenges](#slide-5-vocabulary-growth--out-of-vocabulary-oov-challenges)
+6. [Slide 6: Word Segmentation, Sentence Boundaries, & Max Match](#slide-6-word-segmentation-sentence-boundaries--max-match)
+7. [Slide 7: Subword Tokenization: The BPE Algorithm](#slide-7-subword-tokenization-the-bpe-algorithm)
+8. [Slide 8: BPE Dry Run (Part 1): Training and Learned Merges](#slide-8-bpe-dry-run-part-1-training-and-learned-merges)
+9. [Slide 9: BPE Dry Run (Part 2): Tokenizing Unseen Text](#slide-9-bpe-dry-run-part-2-tokenizing-unseen-text)
+10. [Slide 10: Subword Tokenization: BPE in Practice & Variations](#slide-10-subword-tokenization-bpe-in-practice--variations)
+12. [Slide 11: Pretokenization, SuperBPE, & Multilingual Bias](#slide-11-pretokenization-superbpe--multilingual-bias)
 
 ---
 
-## Slide 1: Title Slide
-
-# Fundamentals of Natural Language Processing
-### Module 1 Study Guide: Words, Tokens, and Morphology
-*A Programmatic Synthesis of Video Lectures & Supplementary Material*
-
-* **Scope:** Covers foundational text processing concepts, tokenization heuristics, vocabulary estimation, linguistic morphology, typological variations, sentence and word boundary segmentation, and subword algorithms (BPE and WordPiece).
-
----
-
-## Slide 2: What is a Word? The Complexities of Token Counting
+## Slide 1: What is a Word? The Complexities of Token Counting
 
 ### The Word Boundary Problem
 In NLP, defining a "word" is highly complex and task-dependent. Consider this sample sentence:
@@ -49,7 +38,7 @@ In NLP, defining a "word" is highly complex and task-dependent. Consider this sa
 
 ---
 
-## Slide 3: Linguistic Morphology: Stems, Morphemes, and Processes
+## Slide 2: Linguistic Morphology: Stems, Morphemes, and Processes
 
 ### 1. Inflectional Morphology
 * **Core Definition:** Combines stems and affixes where the resulting word retains the same syntactic word class (part of speech) and has a transparently, systematically related semantic meaning.
@@ -87,7 +76,7 @@ ightarrow 	ext{computerization (Noun)}$$
 
 ---
 
-## Slide 4: Morphological Typology & Cross-Linguistic Diversity
+## Slide 3: Morphological Typology & Cross-Linguistic Diversity
 
 ### Dimensions of Typology
 * **Morphemes per Word (Synthesis spectrum):** Languages span a wide spectrum based on word density:
@@ -112,7 +101,7 @@ ightarrow$ *dayan-a-m-ıyor-um*).
 
 ---
 
-## Slide 5: The Text Normalization Pipeline & The Shakespeare Study
+## Slide 4: The Text Normalization Pipeline & The Shakespeare Study
 
 ### 1. Normalization Pipeline & Zipf's Law
 * **Pipeline Steps:** Raw Text $
@@ -136,7 +125,7 @@ ightarrow$ *janes*) leave isolated, high-frequency suffix remnants like *'s'* an
 
 ---
 
-## Slide 6: Vocabulary Growth & Out-Of-Vocabulary (OOV) Challenges
+## Slide 5: Vocabulary Growth & Out-Of-Vocabulary (OOV) Challenges
 
 ### 1. English Corpora Size Comparison
 
@@ -181,7 +170,7 @@ Vocabulary Size |V|
 
 ---
 
-## Slide 7: Word Segmentation, Sentence Boundaries, & Max Match
+## Slide 6: Word Segmentation, Sentence Boundaries, & Max Match
 
 ### 1. Sentence Segmentation (English)
 * **Punctuation as Boundaries:** Written English relies on punctuation marks (`.`, `!`, `?`) to indicate sentence boundaries. While question and exclamation marks are relatively unambiguous, the period is highly complex.
@@ -201,7 +190,7 @@ ightarrow$ triggers a cascade of errors.
 
 ---
 
-## Slide 8: Subword Tokenization: The BPE Algorithm
+## Slide 7: Subword Tokenization: The BPE Algorithm
 
 ### 1. Why Subwords? The Vocabulary Strategy
 * **Fixed Vocabulary Dilemma:** Machine learning models use a fixed-size vocabulary (e.g., 50K in GPT-2, 128K in Llama 3) to constrain memory and computational costs. However, natural text always introduces Out-of-Vocabulary (OOV) items like rare words, typos, and proper names.
@@ -226,7 +215,7 @@ BPE is an empirical, data-driven tokenizer (originally a compression method by G
 
 ---
 
-## Slide 9: BPE Dry Run (Part 1): Training and Learned Merges
+## Slide 8: BPE Dry Run (Part 1): Training and Learned Merges
 
 ### 1. The 18-Word Training Corpus
 The lecturer dry runs the Byte-Pair Encoding (BPE) training process on a small, synthetic corpus of 18 words to demonstrate merge discovery empirically.
@@ -268,7 +257,7 @@ ightarrow$ `se` (occurs 3 times in *lowest*).
 
 ---
 
-## Slide 10: BPE Dry Run (Part 2): Tokenizing Unseen Text
+## Slide 9: BPE Dry Run (Part 2): Tokenizing Unseen Text
 
 ### 1. Tokenizing 'lower' (Out-Of-Vocabulary)
 * **OOV Challenge:** The word *"lower"* is out-of-vocabulary because it was never seen as a full word during training. To tokenize it, we split it into characters and apply merges in their training discovery order.
@@ -297,7 +286,7 @@ ightarrow$ `low`) is the final applicable rule in our training priority.
 
 ---
 
-## Slide 11: Subword Tokenization: BPE in Practice & Variations
+## Slide 10: Subword Tokenization: BPE in Practice & Variations
 
 ### 1. Byte-Level BPE & Industrial Practice
 * **Character to Byte-Level:** Standard character-level BPE is inefficient for multilingual models as it must track thousands of distinct characters (e.g., CJKV, Devanagari). Modern tokenizers (like GPT-2, GPT-4, Llama) operate directly on individual bytes of UTF-8 encoded text.
@@ -319,7 +308,7 @@ ightarrow$ *“world”* + *“'s”*), and segments *“volcanoes”* into *“
 
 ---
 
-## Slide 12: Pretokenization, SuperBPE, & Multilingual Bias
+## Slide 11: Pretokenization, SuperBPE, & Multilingual Bias
 
 ### 1. Pretokenization & Multi-Word Merges
 * **Word Boundary Enforcement:** Standard BPE operates only inside words and does not merge across word boundaries. To enforce this, a pretokenization stage segments raw text by space and punctuation using regular expressions before BPE runs.
