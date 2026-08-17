@@ -56,10 +56,7 @@ In NLP, defining a "word" is highly complex and task-dependent. Consider this sa
 * **Idiosyncratic Drift & Lexicalization:** Derivational combinations become "lexicalized" (stored directly as independent entries in the human mental lexicon) and undergo independent semantic drift over time.
   * *Example:* An automotive *"transmission"* carries technical meanings far beyond the literal compositional sum of *transmit* + $-tion$.
 * **Sequential Chain Example:** 
-  $$	ext{compute (Verb)} 
-ightarrow 	ext{computer (Noun)} 
-ightarrow 	ext{computerize (Verb)} 
-ightarrow 	ext{computerization (Noun)}$$
+  $$\text{compute (Verb)} \rightarrow 	\text{computer (Noun)} \rightarrow 	\text{computerize (Verb)} \rightarrow 	\text{computerization (Noun)}$$
 
 > **Null Morphemes ($arnothing$) & Zero Derivation**
 > Some morphemes convey grammatical meaning without any phonological or orthographic form. For example, the English singular noun *cat* contrasts with plural *cats* and is morphologically analyzed as having a null singular morpheme $[cat + arnothing]$. 
@@ -75,8 +72,7 @@ ightarrow 	ext{computerization (Noun)}$$
   * **Synthetic & Polysynthetic:** High morpheme-to-word ratio (e.g., Swahili at 2.55, Turkish at 2.86, Inuit/Greenlandic at 3.72). Polysynthetic languages pack entire clauses into single words.
     * *Example (Koryak):* `"t-@-nk'e-mejN-@-jetem@-nni-k"` translates to *"I sewed a lot of yurt covers in the middle of a night."*
 * **Boundary Segmentability:**
-  * **Agglutinating:** Feature clean concatenative boundaries where affixes glue onto stems (e.g., Turkish *dayanamıyorum* $
-ightarrow$ *dayan-a-m-ıyor-um*).
+  * **Agglutinating:** Feature clean concatenative boundaries where affixes glue onto stems (e.g., Turkish *dayanamıyorum* $\rightarrow$ *dayan-a-m-ıyor-um*).
   * **Fusional:** Blur boundaries, fusing multiple grammatical features into a single unsegmentable morph (e.g., Russian nouns, English irregulars like *geese*, *rang*).
 
 ### Non-Prototypical Morphemes & Failures
@@ -95,24 +91,19 @@ ightarrow$ *dayan-a-m-ıyor-um*).
 ## Slide 4: The Text Normalization Pipeline & The Shakespeare Study
 
 ### 1. Normalization Pipeline & Zipf's Law
-* **Pipeline Steps:** Raw Text $
-ightarrow$ Sentence Segmentation $
-ightarrow$ Word Tokenization $
-ightarrow$ Format Normalization (lowercase, spelling correction, accent/diacritic removal). This preprocessing is critical for downstream applications, evaluations, and combining distinct text resources.
+* **Pipeline Steps:** Raw Text $\rightarrow$ Sentence Segmentation $\rightarrow$ Word Tokenization $\rightarrow$ Format Normalization (lowercase, spelling correction, accent/diacritic removal). This preprocessing is critical for downstream applications, evaluations, and combining distinct text resources.
 * **Zipf's Law (Long Tail):** Word frequencies are highly skewed and follow a power-law distribution:
-  $$f(R) \propto R^{-lpha}$$
+  $$f(R) \propto R^{-\alpha}$$
   A tiny set of short function words (like *the*, *and*, *to*, *of*) appear with massive frequency, whereas the vast majority of words appear extremely rarely (singletons).
 * **Singletons in Shakespeare:** Out of Shakespeare's lowercased vocabulary of 23,000 unique word types, **over 22,000 words occur only once**! This extreme long tail is both a core statistical property of natural language and a major sparsity challenge for machine learning models.
 
 ### 2. Shakespeare Vocabulary Case Study
 Using simple Unix command-line tools to examine Shakespeare's vocabulary demonstrates the limits of naive whitespace tokenizers:
-* **Total Running Tokens ($N$):** Shakespeare's complete works contain approximately $N pprox 880,000$ running word instances.
-* **Naive Vocabulary Size ($|V|$):** Using a simple whitespace and punctuation strip yields a case-sensitive vocabulary of $|V| pprox 29,000$ unique word types.
-* **Lowercased Vocabulary Size:** Converting all words to lowercase merges capitalized forms, dropping unique types to $|V| pprox 23,000$. This illustrates that capitalization splits identical lemmas into multiple types.
+* **Total Running Tokens ($N$):** Shakespeare's complete works contain approximately $N \approx 880,000$ running word instances.
+* **Naive Vocabulary Size ($|V|$):** Using a simple whitespace and punctuation strip yields a case-sensitive vocabulary of $|V| \approx 29,000$ unique word types.
+* **Lowercased Vocabulary Size:** Converting all words to lowercase merges capitalized forms, dropping unique types to $|V| \approx 23,000$. This illustrates that capitalization splits identical lemmas into multiple types.
 * **Morphological Redundancy:** These counts still overrepresent Shakespeare's base vocabulary because morphological variants are treated as separate types (e.g., *abandon* / *abandoned*, *abate* / *abated* are treated as independent types).
-* **Punctuation Suffix Artifacts:** Naive tokenizers that simply strip punctuation (e.g., removing apostrophes in *didn't* $
-ightarrow$ *didnt*, *Jane's* $
-ightarrow$ *janes*) leave isolated, high-frequency suffix remnants like *'s'* and *'d'* as meaningless, high-frequency noise in the vocabulary.
+* **Punctuation Suffix Artifacts:** Naive tokenizers that simply strip punctuation (e.g., removing apostrophes in *didn't* $\rightarrow$ *didnt*, *Jane's* $\rightarrow$ *janes*) leave isolated, high-frequency suffix remnants like *'s'* and *'d'* as meaningless, high-frequency noise in the vocabulary.
 
 ---
 
@@ -120,8 +111,8 @@ ightarrow$ *janes*) leave isolated, high-frequency suffix remnants like *'s'* an
 
 ### 1. English Corpora Size Comparison
 
-| Corpus Source | Tokens ($N$) | Vocabulary ($|V|$) | Characteristics |
-| :--- | :--- | :--- | :--- |
+| Corpus Source | Tokens ($N$) | Vocabulary ($\|V\|$) | Characteristics |
+| --- | --- | --- | --- |
 | **Switchboard (Spoken)** | 2.4 Million | ~20,000 types | Spoken vocabulary is highly constrained. Native speakers use only a small subset of their lexical repertoire in daily speech. |
 | **Common Crawl (Web)** | 600 Billion | Massive count | Diverse web-scraped content containing immense variety and noise. |
 | **Google N-grams (Books)** | 1 Trillion | 13 Million types | Heavily inflated by OCR errors, numbers, misspellings, proper nouns, foreign words, and markup. |
