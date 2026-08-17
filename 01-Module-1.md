@@ -184,12 +184,12 @@ Vocabulary Size |V|
 BPE is an empirical, data-driven tokenizer (originally a compression method by Gage 1994, applied to NLP by Sennrich et al., 2016) that lets corpus statistics define the exact entries in the vocabulary.
 
 > **BPE Learner Recurrence:**
-> 1. **Initialize:** $V \leftarrow \{	ext{all unique characters or bytes in training corpus } C\}$
+> 1. **Initialize:** $V \leftarrow \{	\text{all unique characters or bytes in training corpus } C\}$
 > 2. **Preprocess:** Split corpus $C$ into space-separated characters; append an end-of-word marker (e.g., `_` or `</w>`).
 > 3. **Loop $k$ times (Merges):**
 >    * Find the most frequent adjacent pair $(t_L, t_R)$ in $C$.
->    * Merge into a new token: $t_{	ext{new}} \leftarrow t_L + t_R$
->    * Update: $V \leftarrow V \cup \{t_{	ext{new}}\}$; replace all instances of $(t_L, t_R)$ in $C$ with $t_{	ext{new}}$.
+>    * Merge into a new token: $t_{	\text{new}} \leftarrow t_L + t_R$
+>    * Update: $V \leftarrow V \cup \{t_{	\text{new}}\}$; replace all instances of $(t_L, t_R)$ in $C$ with $t_{	\text{new}}$.
 
 * **Final Vocabulary Size:** After $k$ merge iterations, the final vocabulary consists of the initial character set plus the $k$ newly learned symbols, totaling $|V_{	ext{initial}}| + k$ tokens.
 * **Greedy Tokenization:** To tokenize a test sentence, we split it into characters and apply the learned merges greedily in the **exact order they were learned during training**. Corpus counts or frequencies in the test text are completely ignored.
@@ -201,14 +201,10 @@ BPE is an empirical, data-driven tokenizer (originally a compression method by G
 ### 1. The 18-Word Training Corpus
 The lecturer dry runs the Byte-Pair Encoding (BPE) training process on a small, synthetic corpus of 18 words to demonstrate merge discovery empirically.
 * **Raw Word Type Counts:** The training corpus contains four specific word types with their respective frequencies, split into space-separated characters:
-  * 5 instances of **new** $
-ightarrow$ `n e w _`
-  * 5 instances of **newer** $
-ightarrow$ `n e w e r _`
-  * 5 instances of **low** $
-ightarrow$ `l o w _`
-  * 3 instances of **lowest** $
-ightarrow$ `l o w e s t _`
+  * 5 instances of **new** $\rightarrow$ `n e w _`
+  * 5 instances of **newer** $\rightarrow$ `n e w e r _`
+  * 5 instances of **low** $\rightarrow$ `l o w _`
+  * 3 instances of **lowest** $\rightarrow$ `l o w e s t _`
 * **End-Of-Word Marker:** An underscore `_` is appended to mark boundaries before splitting into character tokens. This preserves word boundaries during subword extraction and prevents illegal merges across words.
 
 ### 2. Byte-Pair Encoding Learner Iterations
