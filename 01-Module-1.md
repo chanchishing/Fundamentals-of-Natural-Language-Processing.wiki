@@ -211,7 +211,7 @@ low_low_low_low_low_lowest_lowest_newer_newer_newer_newer_newer_newer_wider_wide
   * 3 instances of **new** $\rightarrow$ `w i d e r _`
   * 2 instances of **low** $\rightarrow$ `n e w _`
 * **End-Of-Word Marker:** An underscore `_` is appended to mark boundaries before splitting into character tokens. This preserves word boundaries during subword extraction and prevents illegal merges across words.
-* **The initial vocabulary** is _, d, e, i, l, n, o, r, s, t, w 
+* **The initial vocabulary** is _, e, l, n, o, r, s, t, w, d, i 
 
 
 ### 2. Byte-Pair Encoding Learner Iterations
@@ -244,10 +244,13 @@ low_low_low_low_low_lowest_lowest_newer_newer_newer_newer_newer_newer_wider_wide
 > 5. merge `l + o`  `V_5 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo}` 
 > 6. merge `lo + w` `V_6 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low}` 
 > 7. merge `new + er_` `V_7 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low, newer_}` 
-> 8. merge `low + _` `V_8 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low,newer_, low_}`  
+> 8. merge `low + _` `V_8 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low, newer_, low_}`  
 
 * **Induced Subword Vocabulary:** After 8 iterations of merging, the vocabulary expands from the base 11 characters to include 8 new learned symbols, represented as:
-  $$V = V_0 \cup \{	ext{er}, 	ext{er\_}, 	ext{ne}, 	ext{new}, 	ext{newer\_}, 	ext{lo}, 	ext{low}, 	ext{se}\}$$
+  
+$$V_8 = \\{\\_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low, newer\\_, low\\_ \\}$$
+
+
 * **Total Vocabulary Size:** Exactly 19 tokens ($|V| = 19$). We are now ready to apply these learned rules to tokenize novel, unseen test text.
 
 ---
@@ -259,17 +262,13 @@ low_low_low_low_low_lowest_lowest_newer_newer_newer_newer_newer_newer_wider_wide
 
 > **Stepwise Greedy Merge Execution Trace:**
 > * **Initial Sequence (Preprocess):** `[l, o, w, e, r, _]`
-> * **Step 1:** Rule 1 (`e + r` $
-ightarrow$ `er`) is the earliest learned merge rule that is applicable.
+> * **Step 1:** Rule 1 (`e + r` $\rightarrow$ `er`) is the earliest learned merge rule that is applicable.
 >   * *Sequence becomes:* `[l, o, w, er, _]`
-> * **Step 2:** Rule 2 (`er + _` $
-ightarrow$ `er_`) is the next applicable rule from the training order.
+> * **Step 2:** Rule 2 (`er + _` $\rightarrow$ `er_`) is the next applicable rule from the training order.
 >   * *Sequence becomes:* `[l, o, w, er_]`
-> * **Step 3:** Rule 6 (`l + o` $
-ightarrow$ `lo`) is the next applicable rule.
+> * **Step 3:** Rule 6 (`l + o` $\rightarrow$ `lo`) is the next applicable rule.
 >   * *Sequence becomes:* `[lo, w, er_]`
-> * **Step 4:** Rule 7 (`lo + w` $
-ightarrow$ `low`) is the final applicable rule in our training priority.
+> * **Step 4:** Rule 7 (`lo + w` $\rightarrow$ `low`) is the final applicable rule in our training priority.
 >   * *Sequence becomes:* `[low, er_]`
 
 * **Final Token Output:** The sequence resolves to `['low', 'er_']`. The encoder halts because no other learned merges (such as `ne`, `new`, `newer_`, or `se`) are applicable.
