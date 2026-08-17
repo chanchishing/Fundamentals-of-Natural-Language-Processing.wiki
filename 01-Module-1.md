@@ -199,7 +199,7 @@ BPE is an empirical, data-driven tokenizer (originally a compression method by G
 ## Slide 8: BPE Dry Run (Part 1): Training and Learned Merges
 
 ### 1. The 18-Word Training Corpus
-For example runs the Byte-Pair Encoding (BPE) training process on a small, synthetic corpus of 18 words to demonstrate merge discovery empirically.
+For example runs the Byte-Pair Encoding (BPE) training process on a small, synthetic corpus of 18 words to demonstrate merge discovery empirically, usiing $k=8$.
 
 ```
 low_low_low_low_low_lowest_lowest_newer_newer_newer_newer_newer_newer_wider_wider_new_new_
@@ -218,20 +218,33 @@ low_low_low_low_low_lowest_lowest_newer_newer_newer_newer_newer_newer_wider_wide
 * **Base Vocabulary ($V_0$):** Starts with 11 unique base character tokens plus the end-of-word suffix marker: `V_0 = {_, e, l, n, o, r, s, t, w, d, i}` (counting the unique characters in the raw text).
 
 > **Learned Merges (in order of discovery):**
-> 1. `e + r` $\rightarrow$ `er` (the pair `e` `r` occurs 9 times in *newer* and *wider* , making it the most frequent adjacent pair). It is the first the most frequent adjacent pair discovered the add `er` to the vocabulary 
+> 1. `e + r` $\rightarrow$ `er` (the pair `e` `r` occurs a total of 9 times in *newer* and *wider* , making it the most frequent adjacent pair). It is the first the most frequent adjacent pair discovered, add `er` to the vocabulary 
 >>  `V_1 = {_, e, l, n, o, r, s, t, w, d, i, er}` 
 >>  * 5 instances of **low** $\rightarrow$ `l o w _`
 >>  * 2 instances of **lowest** $\rightarrow$ `l o w e s t _`
 >>  * 6 instances of **newer** $\rightarrow$ `n e w er _`
 >>  * 3 instances of **new** $\rightarrow$ `w i d er _`
 >>  * 2 instances of **low** $\rightarrow$ `n e w _`
-> 2. `er + _` $\rightarrow$ `er_` (occurs 5 times at the end of *newer_*).
-> 3. `n + e` $\rightarrow$ `ne` (occurs 10 times in *new* and *newer*).
-> 4. `ne + w` $\rightarrow$ `new` (occurs 10 times in *new* and *newer*).
-> 5. `new + er_` $\rightarrow$ `newer_` (occurs 5 times, recreating the complete word *newer*).
-> 6. `l + o` $\rightarrow$ `lo` (occurs 8 times in *low* and *lowest*).
-> 7. `lo + w` $\rightarrow$ `low` (occurs 8 times in *low* and *lowest*).
-> 8. `s + e` $\rightarrow$ `se` (occurs 3 times in *lowest*).
+> 2. `er + _` $\rightarrow$ `er_` (the pair `er` `_` occurs a total of 9 times, making it the most frequent adjacent pair). It is the 2nd most frequent adjacent pair discovered, add `er_` to the vocabulary 
+>>  `V_2 = {_, e, l, n, o, r, s, t, w, d, i, er, er_}` 
+>>  * 5 instances of **low** $\rightarrow$ `l o w _`
+>>  * 2 instances of **lowest** $\rightarrow$ `l o w e s t _`
+>>  * 6 instances of **newer** $\rightarrow$ `n e w er_`
+>>  * 3 instances of **new** $\rightarrow$ `w i d er_`
+>>  * 2 instances of **low** $\rightarrow$ `n e w _`
+> 3. `n + e` $\rightarrow$ `ne` (the pair `n` `e` occurs a total of 8 times, making it the most frequent adjacent pair). It is the 3rd most frequent adjacent pair discovered, add `ne_` to the vocabulary 
+>>  `V_3 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne}` 
+>>  * 5 instances of **low** $\rightarrow$ `l o w _`
+>>  * 2 instances of **lowest** $\rightarrow$ `l o w e s t _`
+>>  * 6 instances of **newer** $\rightarrow$ `ne w er_`
+>>  * 3 instances of **new** $\rightarrow$ `w i d er_`
+>>  * 2 instances of **low** $\rightarrow$ `ne w _`
+> Continue, the next 5 merges (as we set $k=8$):
+> 4. merge `ne + w` `V_4 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new}` 
+> 5. merge `l + o`  `V_5 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo}` 
+> 6. merge `lo + w` `V_6 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low}` 
+> 7. merge `new + er_` `V_7 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low, newer_}` 
+> 8. merge `low + _` `V_8 = {_, e, l, n, o, r, s, t, w, d, i, er, er_, ne, new, lo, low,newer_, low_}`  
 
 * **Induced Subword Vocabulary:** After 8 iterations of merging, the vocabulary expands from the base 11 characters to include 8 new learned symbols, represented as:
   $$V = V_0 \cup \{	ext{er}, 	ext{er\_}, 	ext{ne}, 	ext{new}, 	ext{newer\_}, 	ext{lo}, 	ext{low}, 	ext{se}\}$$
