@@ -1,7 +1,5 @@
 # NLP Module 1 Complete Study Guide: Words, Tokens, and Morphology
 
-Welcome to the comprehensive, self-contained study notes for **Module 1 (Week 1) of the Fundamentals of Natural Language Processing** course. This guide synthesizes the content of the three lecture videos and the supplementary readings (*Words and Tokens.pdf* and *Linguistic Fundamentals-Ch2.pdf*) into a highly structured, exam-ready reference.
-
 ## Table of Contents
 1. [Slide 1: Title Slide](#slide-1-title-slide)
 2. [Slide 2: What is a Word? The Complexities of Token Counting](#slide-2-what-is-a-word-the-complexities-of-token-counting)
