@@ -28,14 +28,15 @@ $$
 $$
 
 > **Math Intuition (Argmax)**: 
-> If you are not familiar with $\arg\max$, think of it as a "selector" rather than a calculator. While the $\max$ function returns the *highest value* itself (e.g., $\max(0.1, 0.8) = 0.8$), $\arg\max$ (argument of the maximum) returns the *input label* that produced that highest value (e.g., if $P(\text{"back soonish"}) = 0.8$ and $P(\text{"bassoon dish"}) = 0.1$, then $\arg\max P(w) = \text{"back soonish"}$).
+> If you are not familiar with $\text{argmax}$, think of it as a "selector" rather than a calculator. While the $\max$ function returns the *highest value* itself (e.g., $\max(0.1, 0.8) = 0.8$), $\text{argmax}$ (argument of the maximum) returns the *input label* that produced that highest value (e.g., if $P(\text{"back soonish"}) = 0.8$ and $P(\text{"bassoon dish"}) = 0.1$, then $\text{argmax} P(w) = \text{"back soonish"}$).
 
 ##### 1.1.2.2. Machine Translation (MT)
 Machine Translation operates similarly to ASR. Given a source text, a generator produces multiple candidate translations in the target language. The language model scores these target-language candidates by assigning a joint probability to each, and the system selects the candidate with the highest probability:
 
 $$
-\hat{w} = \arg\max_{w \in \text{GEN}(\text{source})} P(w)
+\hat{w} = \underset{w \in \text{GEN}(source)}{\text{argmax}} P(w)
 $$
+
 
 This ensures that the translation is fluent and grammatical in the target language.
 
@@ -49,8 +50,9 @@ To solve this, we can employ a clever **summary statement trick**:
 4. We compare the two probabilities and select the label corresponding to the higher scoring version:
 
 $$
-\text{Sentiment} = \arg\max_{s \in \{\text{positive}, \text{negative}\}} P(\text{Review} \circ \text{Summary}_s)
+\text{Sentiment} = \underset{s \in \{\text{positive}, \text{negative}\}}{\text{argmax}} P(\text{Review} \circ \text{Summary}_s)
 $$
+
 
 #### 1.1.3. Auto-regressive Generation
 We can also use language models as **generators** by exploiting their ability to predict the next word. The process is called **auto-regressive generation** because the model generates text step-by-step, feeding its own previous outputs back into the context for the next step.
@@ -75,6 +77,7 @@ P(\text{sunny}) = \frac{300}{365} \approx 82\%
 $$
 
 However, trying to apply this directly to sentences fails completely:
+
 $$
 P(\text{sentence}) = \frac{C(\text{sentence})}{\text{Total number of sentences in the universe}}
 $$
@@ -116,12 +119,6 @@ $$
 \end{alignat*}
 $$
 
-> **Math Intuition (Product Notation $\prod$)**:
-> If you have seen $\sum$ (Sigma) for summation, $\prod$ (capital Pi) is its multiplicative sibling. Instead of adding terms together, $\prod$ means you multiply them. For example:
-> $$
-> \prod_{k=1}^3 x_k = x_1 \times x_2 \times x_3
-> $$
-> This allows us to represent the product of many conditional probabilities in a compact, elegant mathematical form.
 
 #### 1.2.3. Intuitive Probability of Short Sequences
 By decomposing the joint probability of a sentence into a product of conditional probabilities, the complex task of scoring a whole sentence becomes a series of intuitive, transparent word-prediction steps:
