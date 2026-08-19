@@ -24,7 +24,7 @@ In ASR, the system processes an audio signal to generate a space of possible dis
 Formally, given an input audio signal $x$, the system uses an abstraction function $\text{GEN}(x)$ to propose a set of candidate text sequences. The system then selects the optimal sequence $\hat{w}$ that maximizes the probability:
 
 $$
-\hat{w} = \arg\max_{w \in \text{GEN}(x)} P(w)
+\hat{w} = \underset{w \in \text{GEN}(x)}{\text{argmax}} P(w)
 $$
 
 > **Math Intuition (Argmax)**: 
