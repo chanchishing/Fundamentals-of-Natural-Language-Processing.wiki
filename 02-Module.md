@@ -129,6 +129,16 @@ $$
 P(\text{"its water is so transparent"}) = P(\text{"its"}) \times P(\text{"water" | "its"}) \times P(\text{"is" | "its water"}) \times P(\text{"so" | "its water is"}) \times P(\text{"transparent" | "its water is so"})
 $$
 
+$$
+\begin{alignat*}{4}
+&& P(\text{"its water is so transparent"}) &=  & P(\text{"its"})  && \times \\
+&&                                         &   & P(\text{"water" | "its"})  && \times \\
+&&                                         &   & P(\text{"is" | "its water"}) && \times \\
+&&                                         &   & P(\text{"so" | "its water is"}) && \times \\
+&&                                         &   & P(\text{"transparent" | "its water is so"}) && \\
+\end{alignat*}
+$$
+
 Each individual component in this multiplication has a clear, intuitive meaning that we can easily estimate using counts from a text collection (corpus):
 * **$P(\text{"its"})$**: The prior probability of seeing the word `"its"`. Think of this like picking a word at random from a giant book. It is simply the fraction of all words in our corpus that are `"its"`.
 * **$P(\text{"water" | "its"})$**: The probability of seeing `"water"` given that the previous word was `"its"`. To calculate this, we find all occurrences of `"its"` in our corpus, and then measure what fraction of those are immediately followed by `"water"`.
