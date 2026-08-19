@@ -145,3 +145,141 @@ Each individual component in this multiplication has a clear, intuitive meaning 
 * **$P(\text{"is" | "its water"})$**: Out of all occurrences of the phrase `"its water"` in the corpus, what fraction are followed by `"is"`?
 
 This factoring grounds our sequence probabilities in simple, physical frequencies of word co-occurrences. However, as we will discuss in the next section, when the context length $n$ grows, we run into a major practical hurdle: **sparsity**.
+
+# Module 2 Study Notes: Foundations of N-gram Language Modeling
+
+## 2. N-Gram Language Models and the Markov Assumption
+
+An **n-gram** is a sequence of $n$ items, typically characters, tokens, or words. In practice, n-gram models are the simplest class of language models and provide a powerful framework for understanding how to capture linguistic structures using statistical counts from corpora.
+
+### 2.1. N-Gram Definition and Notational Conventions
+
+#### 2.1.1. Definition of N-Grams
+Formally, we define an **n-gram** as a sequence of linguistic elements of fixed length $n$:
+* **Unigram ($n=1$)**: A single word sequence (e.g., `"water"`).
+* **Bigram ($n=2$)**: A two-word sequence (e.g., `"the water"` or `"water is"`).
+* **Trigram ($n=3$)**: A three-word sequence (e.g., `"the water is"`).
+
+In practical systems, classical word-level n-grams historically range from $n=3$ to $n=7$.
+
+#### 2.1.2. Prefix and Sequence Notation
+To represent sequence indices consistently, we adopt the following conventions:
+* An entire sequence of words from index $1$ to $n$ is denoted as $w_1, w_2, \dots, w_n$ or compactly as $w_{1:n}$.
+* A prefix or history of length $n-1$ is denoted as $w_{1:n-1}$ or equivalently as $w_{<n}$ (representing all elements from $w_1$ up to $w_{n-1}$).
+* The variable $N$ is often used to designate the model order (e.g., $N=2$ for a bigram model), meaning the model looks back $N-1$ words into the past.
+
+### 2.2. The Markov Assumption
+
+#### 2.2.1. The Sparsity Bottleneck
+If we use the pure Chain Rule, estimating the conditional probability of a word given its entire history, $P(w_n|w_{1:n-1})$, is practically impossible for long contexts. 
+
+For a vocabulary of size $V$:
+* There are $V^2$ possible bigrams.
+* There are $V^3$ possible trigrams.
+* In general, there are $V^n$ possible n-grams.
+
+If $V \approx 30,000$, we have $900$ million possible bigrams and $27$ trillion possible trigrams. Because corpora are finite, counts drop rapidly as $n$ increases, resulting in an enormous number of zero counts for completely natural and plausible sentences.
+
+#### 2.2.2. Mathematical Formulation
+To resolve this sparsity bottleneck, we employ the **Markov Assumption** (named after the Russian mathematician Andrey Markov). We assume that the probability of a word depends only on a highly truncated history of the last $N-1$ words, rather than the entire context.
+
+For a general $N$-order model, the conditional probability approximation is:
+
+$$P(w_n|w_{1:n-1}) \approx P(w_n|w_{n-N+1:n-1})$$
+
+* For a **Bigram Model ($N=2$)**, we condition only on the single immediately preceding word:
+  $$P(w_n|w_{1:n-1}) \approx P(w_n|w_{n-1})$$
+* For a **Trigram Model ($N=3$)**, we condition on the previous two words:
+  $$P(w_n|w_{1:n-1}) \approx P(w_n|w_{n-2}, w_{n-1})$$
+
+Using the bigram assumption, the joint probability of an entire sentence factors elegantly as:
+
+$$P(w_{1:n}) \approx \prod_{k=1}^n P(w_k|w_{k-1})$$
+
+#### 2.2.3. Historical Context
+In 1913, Andrey Markov conducted the first-ever character-level n-gram language model experiment. He manually analyzed the first 20,000 characters of Aleksandr Pushkin’s novel *Eugene Onegin*, classifying each character as either a vowel ($V$) or a consonant ($C$). He calculated the bigram and trigram conditional probabilities of a vowel following a consonant or another vowel, demonstrating that discrete character transitions in human language are statistically dependent in a chain.
+
+### 2.3. Maximum Likelihood Estimation (MLE) from Corpus Counts
+
+#### 2.3.1. N-Gram Relative Frequencies
+To compute these conditional probabilities, we use **Maximum Likelihood Estimation (MLE)**, which derives parameters directly from relative frequencies in a training corpus.
+
+For a bigram, the conditional probability is the ratio of the joint bigram count to the prefix unigram count:
+
+$$P(w_n|w_{n-1}) = \frac{C(w_{n-1} w_n)}{\sum_{w} C(w_{n-1} w)} = \frac{C(w_{n-1} w_n)}{C(w_{n-1})}$$
+
+> **Math Intuition (Why the denominator sums to the unigram count)**:
+> Summing the counts of all bigrams that start with $w_{n-1}$ across all possible vocabulary words $w$ must equal the total number of times $w_{n-1}$ appeared overall. For example, every time we see the word `"want"`, it *must* be followed by some word in the vocabulary (including punctuation or end tags). Therefore, adding up $C(\text{"want"} \circ w)$ for all $w$ is exactly equivalent to counting $C(\text{"want"})$ on its own.
+
+In the general case for any n-gram of size $N$, the MLE parameter estimation is calculated as:
+
+$$P(w_n|w_{n-N+1:n-1}) = \frac{C(w_{n-N+1:n-1} w_n)}{C(w_{n-N+1:n-1})}$$
+
+#### 2.3.2. Sentence Boundary Markers
+To ensure that our language model defines a mathematically sound probability distribution over sentences of any arbitrary length, we augment our corpus with special structural boundary tokens:
+* `<s>`: Represents the start-of-sentence marker.
+* `</s>`: Represents the end-of-sentence marker.
+
+For a corpus containing $S$ sentences, we treat `<s>` and `</s>` as standard tokens, inserting exactly $S$ of each into our vocabulary and counts.
+
+For a sentence $W = w_1 w_2 w_3$ modeled as a bigram, we express the joint probability as:
+
+$$P(\text{<s> } w_1 w_2 w_3 \text{ </s>}) = P(w_1|\text{<s>}) \times P(w_2|w_1) \times P(w_3|w_2) \times P(\text{</s>}|w_3)$$
+
+*The end marker `</s>` is crucial because without it, the sum of probabilities of all sentences of a given length would sum to $1$, creating a separate probability distribution for every possible sentence length rather than a single unified distribution over all sentences.*
+
+#### 2.3.3. Case Study: The Berkeley Restaurant Project (BeRP)
+The BeRP corpus (collected in the 1990s) consisted of roughly 9,000 spoken-dialogue queries aimed at advising users on eating in Berkeley, California, with a vocabulary $V = 1,446$ words.
+
+##### Bigram Count Matrix (Sample)
+| First Word ($w_{n-1}$) | i | want | to | eat | chinese | food | lunch | spend |
+|---|---|---|---|---|---|---|---|---|
+| **i** | 5 | 827 | 0 | 9 | 0 | 0 | 0 | 2 |
+| **want** | 2 | 0 | 608 | 1 | 6 | 6 | 5 | 1 |
+| **to** | 2 | 0 | 4 | 686 | 2 | 0 | 6 | 211 |
+| **eat** | 0 | 0 | 2 | 0 | 16 | 2 | 42 | 0 |
+
+##### Bigram Probability Matrix (Sample)
+By dividing each row cell by the unigram count of the row's word ($C(\text{"i"}) = 2533$, $C(\text{"want"}) = 927$, $C(\text{"to"}) = 2417$, $C(\text{"eat"}) = 746$), we obtain:
+
+| $P(w_n\|w_{n-1})$ | i | want | to | eat | chinese | food | lunch | spend |
+|---|---|---|---|---|---|---|---|---|
+| **i** | 0.0020 | 0.33 | 0 | 0.0036 | 0 | 0 | 0 | 0.00079 |
+| **want** | 0.0022 | 0 | 0.66 | 0.0011 | 0.0065 | 0.0065 | 0.0054 | 0.0011 |
+| **to** | 0.00083| 0 | 0.0017 | 0.28 | 0.00083| 0 | 0.0025 | 0.087 |
+| **eat** | 0 | 0 | 0.0027 | 0 | 0.021 | 0.0027 | 0.056 | 0 |
+
+##### What Do These Counts Capture?
+1. **World Knowledge (Cultural Facts)**: $P(\text{"chinese"}|\text{"want"}) = 0.0065$ vs. $P(\text{"english"}|\text{"want"}) = 0.0011$. People in Berkeley prefer Chinese food to English food by a factor of six.
+2. **Syntactic Constraints**: $P(\text{"to"}|\text{"want"}) = 0.66$ and $P(\text{"eat"}|\text{"to"}) = 0.28$ are extremely high because `"want"` expects an infinitive verb phrase headed by `"to"`. Conversely, ungrammatical sequences like $P(\text{"spend"}|\text{"want"}) = 0$.
+3. **Dialogue Disfluencies**: Spoken data contains repetitions and restarts like $C(\text{"i i"}) = 5$.
+
+
+### 2.4. Generation and Generalization
+
+#### 2.4.1. Shannon's Method
+Claude Shannon (the father of information theory) proposed a generative visualization technique to understand what a language model "knows" by sampling sequences directly from its probability distribution:
+1. We start at the beginning token `<s>`.
+2. We look up the probability distribution of words that can follow `<s>` ($P(w|\text{<s>})$) and randomly sample a word according to its likelihood.
+3. Assuming we sampled $w_1$, we then look up the distribution conditioned on $w_1$ ($P(w|w_1)$) and sample $w_2$.
+4. We repeat this step-by-step, conditioning each step on our previous generation, until we sample the end marker `</s>`.
+
+#### 2.4.2. Shakespeare Model Experiments
+Training models of varying orders on Shakespeare's corpus (884,000 words, $V = 29,066$ words) yields highly contrasting synthetic texts:
+* **Unigram**: No context. Words are selected independently.
+  > *Example*: `"To him swallowed confess hear both. Which. Of save on trail..."`
+* **Bigram**: One-word context. Displays local word-to-word syntax but lacks overall sentence structure.
+  > *Example*: `"Why dost stand forth thy canopy, forsooth; he is this palpable hit the King Henry..."`
+* **Trigram**: Two-word context. Sounds Shakespearean but lacks global meaning.
+  > *Example*: `"Fly, and will rid me these news of price. Therefore the sadness of parting..."`
+* **4-Gram**: Three-word context. Sounds excellent, but begins to overfit, outputting entire exact sentences from the training text.
+  > *Example*: `"It cannot be but so."` (exact match to *King John*)
+
+#### 2.4.3. The Generalization vs. Overfitting Trade-off
+Why does the 4-gram model generate exact quotes? 
+
+The number of possible 4-grams is $V^4 = 7 \times 10^{17}$. Since the Shakespeare corpus is tiny ($884,000$ tokens), we can observe at most $884,000$ starting positions for 4-grams. This means the 4-gram count matrix is phenomenally sparse. 
+
+Once the model generates `"It cannot be"`, there might only be a single word in the entire training corpus that ever followed that trigram. As a result, the model is trapped with a probability of $1.0$ for that single option, forcing it to regurgitate the training data exactly. 
+
+This illustrates the fundamental trade-off: **Higher-order models capture richer syntax and context but suffer from severe overfitting due to count sparsity.**
