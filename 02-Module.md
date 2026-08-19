@@ -224,9 +224,9 @@ For a corpus containing $S$ sentences, we treat `<s>` and `</s>` as standard tok
 
 For a sentence $W = w_1 w_2 w_3$ modeled as a bigram, we express the joint probability as:
 
-$$P(\text{<s> } w_1 w_2 w_3 \text{ </s>}) = P(w_1|\text{<s>}) \times P(w_2|w_1) \times P(w_3|w_2) \times P(\text{</s>}|w_3)$$
+$$P(\text{< s >} w_1 w_2 w_3 \text{ < /s >}) = P(w_1|\text{< s >}) \times P(w_2|w_1) \times P(w_3|w_2) \times P(\text{< /s >}|w_3)$$
 
-*The end marker `</s>` is crucial because without it, the sum of probabilities of all sentences of a given length would sum to $1$, creating a separate probability distribution for every possible sentence length rather than a single unified distribution over all sentences.*
+The end marker `</s>` is crucial because without it, the sum of probabilities of all sentences of a given length would sum to $1$, creating a separate probability distribution for every possible sentence length rather than a single unified distribution over all sentences.
 
 #### 2.3.3. Case Study: The Berkeley Restaurant Project (BeRP)
 The BeRP corpus (collected in the 1990s) consisted of roughly 9,000 spoken-dialogue queries aimed at advising users on eating in Berkeley, California, with a vocabulary $V = 1,446$ words.
@@ -260,8 +260,8 @@ By dividing each row cell by the unigram count of the row's word ($C(\text{"i"})
 #### 2.4.1. Shannon's Method
 Claude Shannon (the father of information theory) proposed a generative visualization technique to understand what a language model "knows" by sampling sequences directly from its probability distribution:
 1. We start at the beginning token `<s>`.
-2. We look up the probability distribution of words that can follow `<s>` ($P(w|\text{<s>})$) and randomly sample a word according to its likelihood.
-3. Assuming we sampled $w_1$, we then look up the distribution conditioned on $w_1$ ($P(w|w_1)$) and sample $w_2$.
+2. We look up the probability distribution of words that can follow `<s>` ($P(w|\text{< s >}) $) and randomly sample a word according to its likelihood.
+3. Assuming we sampled $w_1$, we then look up the distribution conditioned on $w_1$ ($P(w|w_1) $) and sample $w_2$.
 4. We repeat this step-by-step, conditioning each step on our previous generation, until we sample the end marker `</s>`.
 
 #### 2.4.2. Shakespeare Model Experiments
