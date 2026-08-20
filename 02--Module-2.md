@@ -73,13 +73,13 @@ To compute the probability of a sequence of words, we must connect our ability t
 In probability theory, the **frequentist perspective** estimates the probability of an event by counting how many times it occurs out of all possible trials. For example, if we count sunny days in Boulder, Colorado, we might find it is sunny $300$ out of $365$ days, yielding an estimated probability of sunny weather of:
 
 $$
-P(\text{sunny}) = \frac{300}{365} \approx 82\%
+P(\text{sunny}) = \dfrac{300}{365} \approx 82\%
 $$
 
 However, trying to apply this directly to sentences fails completely:
 
 $$
-P(\text{sentence}) = \frac{C(\text{sentence})}{\text{Total number of sentences in the universe}}
+P(\text{sentence}) = \dfrac{C(\text{sentence})}{\text{Total number of sentences in the universe}}
 $$
 
 This approach is mathematically problematic for two major reasons:
@@ -92,7 +92,7 @@ The **Chain Rule of Probability** resolves this dilemma by allowing us to factor
 For any two events $A$ and $B$, the conditional probability of $B$ given $A$ is defined as the ratio of their joint probability to the probability of the evidence $A$:
 
 $$
-P(B|A) = \frac{P(A \cap B)}{P(A)}
+P(B|A) = \dfrac{P(A \cap B)}{P(A)}
 $$
 
 By multiplying both sides by $P(A)$, we get:
@@ -206,14 +206,14 @@ To compute these conditional probabilities, we use **Maximum Likelihood Estimati
 
 For a bigram, the conditional probability is the ratio of the joint bigram count to the prefix unigram count:
 
-$$P(w_n|w_{n-1}) = \frac{C(w_{n-1} w_n)}{\sum_{w} C(w_{n-1} w)} = \frac{C(w_{n-1} w_n)}{C(w_{n-1})}$$
+$$P(w_n|w_{n-1}) = \dfrac{C(w_{n-1} w_n)}{\sum_{w} C(w_{n-1} w)} = \dfrac{C(w_{n-1} w_n)}{C(w_{n-1})}$$
 
 > **Math Intuition (Why the denominator sums to the unigram count)**:
 > Summing the counts of all bigrams that start with $w_{n-1}$ across all possible vocabulary words $w$ must equal the total number of times $w_{n-1}$ appeared overall. For example, every time we see the word `"want"`, it *must* be followed by some word in the vocabulary (including punctuation or end tags). Therefore, adding up $C(\text{"want"} \circ w)$ for all $w$ is exactly equivalent to counting $C(\text{"want"})$ on its own.
 
 In the general case for any n-gram of size $N$, the MLE parameter estimation is calculated as:
 
-$$P(w_n|w_{n-N+1:n-1}) = \frac{C(w_{n-N+1:n-1} w_n)}{C(w_{n-N+1:n-1})}$$
+$$P(w_n|w_{n-N+1:n-1}) = \dfrac{C(w_{n-N+1:n-1} w_n)}{C(w_{n-N+1:n-1})}$$
 
 #### 2.3.2. Sentence Boundary Markers
 To ensure that our language model defines a mathematically sound probability distribution over sentences of any arbitrary length, we augment our corpus with special structural boundary tokens:
@@ -305,8 +305,8 @@ Natural language distributions exhibit a long-tail behavior. There is a small nu
 
 This phenomenon is formalized by **Zipf's Law**. Roughly stated:
 > The frequency of an item ($f$) is inversely proportional to its rank ($r$) in a rank-frequency distribution:
-> $$f \propto \frac{1}{r}$$
-> Thus, if the most frequent word occurs with frequency $C$, the $1000\text{th}$ most frequent word is expected to occur with a frequency of approximately $\frac{C}{1000}$.
+> $$f \propto \dfrac{1}{r}$$
+> Thus, if the most frequent word occurs with frequency $C$, the $1000\text{th}$ most frequent word is expected to occur with a frequency of approximately $\dfrac{C}{1000}$.
 
 Because of Zipf's Law, even if we increase our corpus size to trillions of words, we will always have an enormous number of unseen N-grams, many singletons, and only a tiny subset of N-grams with highly reliable counts.
 
@@ -324,16 +324,16 @@ To build intuition for how to estimate probabilities for rare or unseen events, 
 >
 > If you are waiting for your next bite, you might ask: *How likely is it that the next fish will be an eel?*\
 > Using a simple Maximum Likelihood Estimate (MLE), you would say:
-> $$P(\text{Eel}) = \frac{1}{18} \approx 5.6\%$$
+> $$P(\text{Eel}) = \dfrac{1}{18} \approx 5.6\%$$
 > 
 > Now ask a harder question: *How likely is it that the next fish will be a species you haven't seen yet, like a carp?*\
-> The MLE says $P(\text{unseen}) = \frac{0}{18} = 0$, which we intuitively know is wrong.
+> The MLE says $P(\text{unseen}) = \dfrac{0}{18} = 0$, which we intuitively know is wrong.
 >
 > **How can we estimate the probability of unseen species?**
-> * **Option A (Singleton Ratio)**: In our sample, $3$ out of our $6$ species were singletons (Perch, Catfish, Eel). This suggests a $\frac{3}{18} \approx 17\%$ chance that the next fish caught is a new species.
-> * **Option B (First-Catch Ratio)**: Out of the $18$ catch events, there were $6$ instances where we caught a species for the first time. This suggests a $\frac{6}{18} = \frac{1}{3} \approx 33\%$ chance of seeing a new species.
+> * **Option A (Singleton Ratio)**: In our sample, $3$ out of our $6$ species were singletons (Perch, Catfish, Eel). This suggests a $\dfrac{3}{18} \approx 17\%$ chance that the next fish caught is a new species.
+> * **Option B (First-Catch Ratio)**: Out of the $18$ catch events, there were $6$ instances where we caught a species for the first time. This suggests a $\dfrac{6}{18} = \dfrac{1}{3} \approx 33\%$ chance of seeing a new species.
 >
-> Regardless of the exact ratio we choose, **the probability of seeing a new species is definitely greater than zero**. But if we allocate, say, $17\%$ of our probability mass to unseen species, our old estimate of $\frac{1}{18}$ for the eel is no longer valid. We must **steal** some probability mass from the seen species to make room for the unseen ones. This is the fundamental intuition of **smoothing** or **discounting**.
+> Regardless of the exact ratio we choose, **the probability of seeing a new species is definitely greater than zero**. But if we allocate, say, $17\%$ of our probability mass to unseen species, our old estimate of $\dfrac{1}{18}$ for the eel is no longer valid. We must **steal** some probability mass from the seen species to make room for the unseen ones. This is the fundamental intuition of **smoothing** or **discounting**.
 
 
 ### 3.2. Discounting and Additive Smoothing
@@ -343,14 +343,14 @@ The simplest approach to smoothing is to add $1$ to all N-gram counts before nor
 
 ##### 3.2.1.1. Unigram Formulation
 For a vocabulary of size $V$ and a corpus of $N$ total tokens, the unsmoothed MLE probability of a word $w_i$ with count $c_i$ is:
-$$P_{\text{MLE}}(w_i) = \frac{c_i}{N}$$
+$$P_{\text{MLE}}(w_i) = \dfrac{c_i}{N}$$
 
 By adding $1$ to every count in the vocabulary, the effective corpus size increases by $V$. To ensure the probabilities sum to $1$, we adjust the denominator:
-$$P_{\text{Laplace}}(w_i) = \frac{c_i + 1}{N + V}$$
+$$P_{\text{Laplace}}(w_i) = \dfrac{c_i + 1}{N + V}$$
 
 ##### 3.2.1.2. Bigram Formulation
 Similarly, for bigrams, we add $1$ to the count of every possible bigram. Since there are $V$ possible words that can follow any prefix $w_{n-1}$, we must add $V$ to the denominator:
-$$P_{\text{Laplace}}(w_n|w_{n-1}) = \frac{C(w_{n-1} w_n) + 1}{C(w_{n-1}) + V}$$
+$$P_{\text{Laplace}}(w_n|w_{n-1}) = \dfrac{C(w_{n-1} w_n) + 1}{C(w_{n-1}) + V}$$
 
 ##### 3.2.1.3. Reconstituted (Adjusted) Counts $C^*$
 To understand how severely Laplace smoothing alters our original counts, we can compute an **adjusted count** $C^*$. This represents the count that, if divided by the original unsmoothed denominator, yields the Laplace probability.
@@ -358,9 +358,9 @@ To understand how severely Laplace smoothing alters our original counts, we can 
 We derive this adjusted count using the following steps:
 
 $$\begin{alignat*}{4}
-&& P_{\text{Laplace}}(w_n|w_{n-1}) &= \frac{C(w_{n-1}w_n) + 1}{C(w_{n-1}) + V} && \text{By definition of Laplace bigram probability} && \\
-&& \frac{C^\*(w_{n-1}w_n)}{C(w_{n-1})} &= \frac{C(w_{n-1}w_n) + 1}{C(w_{n-1}) + V} && \text{Equating to the adjusted count formulation} && \\
-&& C^\*(w_{n-1}w_n) &= \frac{[C(w_{n-1}w_n) + 1] \times C(w_{n-1})}{C(w_{n-1}) + V} && \text{Multiplying both sides by } C(w_{n-1}) \text{} && \\
+&& P_{\text{Laplace}}(w_n|w_{n-1}) &= \dfrac{C(w_{n-1}w_n) + 1}{C(w_{n-1}) + V} && \text{By definition of Laplace bigram probability} && \\
+&& \dfrac{C^\*(w_{n-1}w_n)}{C(w_{n-1})} &= \dfrac{C(w_{n-1}w_n) + 1}{C(w_{n-1}) + V} && \text{Equating to the adjusted count formulation} && \\
+&& C^\*(w_{n-1}w_n) &= \dfrac{[C(w_{n-1}w_n) + 1] \times C(w_{n-1})}{C(w_{n-1}) + V} && \text{Multiplying both sides by } C(w_{n-1}) \text{} && \\
 \end{alignat*}
 $$
 
@@ -371,7 +371,7 @@ $$
 
 #### 3.2.2. Add-k Smoothing
 To mitigate the heavy-handed nature of Laplace smoothing, we can add a fractional count $k$ (where $0 < k < 1$, such as $0.5$ or $0.01$) instead of $1$:
-$$P_{\text{Add-k}}(w_n|w_{n-1}) = \frac{C(w_{n-1}w_n) + k}{C(w_{n-1}) + kV}$$
+$$P_{\text{Add-k}}(w_n|w_{n-1}) = \dfrac{C(w_{n-1}w_n) + k}{C(w_{n-1}) + kV}$$
 
 We can optimize the hyperparameter $k$ by testing different values on a development set. However, even with an optimized $k$, additive smoothing still performs poorly for language modeling because it yields inappropriate discounts and high count variances.
 
@@ -407,7 +407,7 @@ Comparing these bins reveals that **subtracting a constant discount $D = 0.75$ f
 ##### 3.2.3.2. Probability Formulation for Absolute Discounting
 For any bigram $w_{n-1}w_n$ that has been **observed** in the training corpus (i.e., its count is greater than zero), the discounted probability is formulated as:
 
-$$P_{\text{discount}}(w_n | w_{n-1}) = \frac{C(w_{n-1} w_n) - D}{C(w_{n-1})} \quad \text{for } C(w_{n-1} w_n) > 0$$
+$$P_{\text{discount}}(w_n | w_{n-1}) = \dfrac{C(w_{n-1} w_n) - D}{C(w_{n-1})} \quad \text{for } C(w_{n-1} w_n) > 0$$
 
 Where $D$ is our empirical discount constant (typically $0.75$).
 
@@ -416,7 +416,7 @@ You might wonder why we do not need to adjust or inflate the denominator $C(w_{n
 
 * **Add-k Smoothing (The Inflatable Pie)**: In Add-k, we try to give a small slice of probability mass to *every single word* in our vocabulary, even those we have never seen. Because we do not take anything away from our existing slices, we must bake a much larger pie. The denominator must be inflated to $C(w_{n-1}) + kV$. This inflation severely and unfairly shrinks our highly confident, frequent slices (like `"want to"`).
 * **Absolute Discounting (The Fixed Pie with Shaved Crumbs)**: In absolute discounting, **the pie remains exactly the same size**. The denominator is kept as the original count $C(w_{n-1})$. Instead of inflating the pie, we take a knife and shave a tiny, uniform sliver $D$ off of each *observed* slice. We collect all these shaved-off "crumbs" into a leftover pile. The total amount of probability mass in our leftover pile is:
-  $$\text{Leftover Mass} = \frac{N_{\text{observed}} \times D}{C(w_{n-1})}$$
+  $$\text{Leftover Mass} = \dfrac{N_{\text{observed}} \times D}{C(w_{n-1})}$$
   We then distribute this leftover pile exclusively among the *unseen* words. Because we never changed the overall size of the pie, the sum of the shaved observed slices plus the redistributed leftover mass naturally adds up to exactly $1.0$. No denominator adjustment is required because the subtraction itself made room for the unseen events!
 
 
@@ -442,11 +442,11 @@ $$
 The asterisk in $P^*(w_n|w_{n-2}w_{n-1})$ represents a **discounted (shaved-off) probability**. 
 A raw MLE probability is defined as:
 
-$$P_{\text{MLE}}(w_n|w_{n-2}w_{n-1}) = \frac{C(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})}$$
+$$P_{\text{MLE}}(w_n|w_{n-2}w_{n-1}) = \dfrac{C(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})}$$
 
 By contrast, the discounted probability $P^\*$ uses a shaved-off count $C^\*$ derived from a discounting scheme (such as Good-Turing or Absolute Discounting):
 
-$$P^\*(w_n|w_{n-2}w_{n-1}) = \frac{C^\*(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})} \quad \text{where } C^\* < C$$
+$$P^\*(w_n|w_{n-2}w_{n-1}) = \dfrac{C^\*(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})} \quad \text{where } C^\* < C$$
 
 Because we have subtracted mass from every observed term, the sum of these probabilities over all seen words is strictly less than $1.0$:
 
@@ -469,7 +469,7 @@ $$\sum_{w \in \text{unseen}} \alpha(h) P_{\text{Katz}}(w|w_{n-1}) = \beta(h)$$
 
 Since $\alpha(h)$ is constant with respect to the summation over $w$, we pull it out and solve for it:
 
-$$\alpha(h) = \frac{\beta(h)}{\sum\limits_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})} = \frac{1.0 - \sum\limits_{w \in \text{seen}} P^\*(w|w_{n-2}w_{n-1})}{\sum_\limits{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})}$$
+$$\alpha(h) = \dfrac{\beta(h)}{\sum\limits_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})} = \dfrac{1.0 - \sum\limits_{w \in \text{seen}} P^\*(w|w_{n-2}w_{n-1})}{\sum_\limits{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})}$$
 
 
 ##### 3.3.1.3. Recursive Dependency of Backoff
@@ -496,7 +496,7 @@ S(w_i | w_{i-N+1:i-1}) = \begin{cases}
 $$
 
 This recursion terminates in the unigram score:
-$$S(w_i) = \frac{C(w_i)}{N}$$
+$$S(w_i) = \dfrac{C(w_i)}{N}$$
 
 ##### 3.3.2.2. Tuning the Step-Down Penalty $\lambda$
 Unlike the mixture weights in linear interpolation (which must sum to $1.0$), the $\lambda$ in Stupid Backoff is a **flat step-down penalty** that degrades the score of lower-order predictions. It is a hyperparameter that is not learned through corpus counts; instead, it is tuned empirically on a development set. The authors found that **$\lambda = 0.4$** consistently yields optimal performance across tasks.
@@ -613,19 +613,27 @@ If we accidentally allow any part of our test set to bleed into the training set
 #### 4.2.1. The Failure of Direct Probabilities (Numerical Underflow)
 While the joint probability of a test corpus $W = w_1 w_2 \dots w_N$ is our fundamental yardstick, computing this joint probability directly is practically impossible:
 * By the chain rule, $P(W)$ is the product of hundreds of thousands of conditional probabilities:
-  $$P(W) = \prod_{i=1}^N P(w_i | w_{1:i-1})$$
+
+  $$P(W) = \prod\limits_{i=1}^N P(w_i | w_{1:i-1})$$
+
 * Since each term $P(w_i | w_{1:i-1}) \le 1.0$ (and is usually extremely small), multiplying them together will cause the product to trend toward zero exponentially quickly.
 * For any test set of a realistic size, this multiplication will immediately result in **numerical underflow**, where the value becomes smaller than a computer's floating-point system can store, rounding to exactly $0.0$.
 
 #### 4.2.2. Log Probabilities and Cross Entropy
 To eliminate the risk of numerical underflow, we perform all language model storage and computations in **log space**. 
 * **The Log-Space Identity**: Multiplying probabilities in linear space is equivalent to adding their logarithms in log space:
+
   $$p_1 \times p_2 \times p_3 \times p_4 = \exp(\log p_1 + \log p_2 + \log p_3 + \log p_4)$$
+
 * By converting each probability to a log (typically base 2 or natural log), we transform extremely small positive decimals into stable negative numbers (ranging from $-\infty$ to $0$).
 * Pushing the log inside the product converts the product into a summation:
-  $$\log_2 P(W) = \sum_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+
+  $$\log_2 P(W) = \sum\limits_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+
 * To create a length-independent metric, we divide this joint log probability by the number of tokens $N$ in our test sequence. This gives us our formal definition of **Cross-Entropy** (commonly represented as $H(W)$):
-  $$H(W) = -\frac{1}{N} \log_2 P(w_1 w_2 \dots w_N) = -\frac{1}{N} \sum_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+
+  $$H(W) = -\dfrac{1}{N} \log_2 P(w_1 w_2 \dots w_N) = -\dfrac{1}{N} \sum\limits_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+
 * **Intuition**: Cross-entropy measures the **average, per-word log-probability** that the model assigns to the test corpus.
 
 #### 4.2.3. Perplexity
@@ -633,13 +641,13 @@ Historically, the standard reporting metric for language models is **Perplexity 
 
 $$
 \begin{alignat*}{4}
-&&H(W) &= -\frac{1}{N} \log_2 P(w_1 \dots w_N) && \text{By definition of cross-entropy rate approximation} && \\
+&&H(W) &= -\dfrac{1}{N} \log_2 P(w_1 \dots w_N) && \text{By definition of cross-entropy rate approximation} && \\
 &&\text{Perplexity}(W) &= 2^{H(W)} && \text{By definition of perplexity in information theory} && \\
-&& &= 2^{-\frac{1}{N} \log_2 P(w_1 \dots w_N)} && \text{Substituting the expression for } H(W) && \\
-&& &= \left( 2^{\log_2 P(w_1 \dots w_N)} \right)^{-\frac{1}{N}} && \text{Applying the exponent power rule: } a^{bc} = (a^b)^c && \\
-&& &= [P(w_1 \dots w_N)]^{-\frac{1}{N}} && \because 2^{\log_2 x} = x \text{ (Inverse function identity)} && \\
-&& &= \sqrt[N]{\frac{1}{P(w_1 w_2 \dots w_N)}} && \text{Rewriting negative fractional exponent as reciprocal root} && \\
-&& &= \sqrt[N]{\prod_{i=1}^N \frac{1}{P(w_i | w_1 \dots w_{i-1})}} && \text{Decomposing via the chain rule} && \\
+&& &= 2^{-\dfrac{1}{N} \log_2 P(w_1 \dots w_N)} && \text{Substituting the expression for } H(W) && \\
+&& &= \left( 2^{\log_2 P(w_1 \dots w_N)} \right)^{-\dfrac{1}{N}} && \text{Applying the exponent power rule: } a^{bc} = (a^b)^c && \\
+&& &= [P(w_1 \dots w_N)]^{-\dfrac{1}{N}} && \because 2^{\log_2 x} = x \text{ (Inverse function identity)} && \\
+&& &= \sqrt[N]{\dfrac{1}{P(w_1 w_2 \dots w_N)}} && \text{Rewriting negative fractional exponent as reciprocal root} && \\
+&& &= \sqrt[N]{\prod_{i=1}^N \dfrac{1}{P(w_i | w_1 \dots w_{i-1})}} && \text{Decomposing via the chain rule} && \\
 \end{alignat*}
 $$
 
@@ -659,18 +667,18 @@ To build a strong physical intuition for perplexity, we can think of it as the *
 
 ##### **Model A (No Information / Uniform Model)**
 This model assumes all words are equally likely:
-$$P(\text{red}) = \frac{1}{3}, \quad P(\text{green}) = \frac{1}{3}, \quad P(\text{blue}) = \frac{1}{3}$$
+$$P(\text{red}) = \dfrac{1}{3}, \quad P(\text{green}) = \dfrac{1}{3}, \quad P(\text{blue}) = \dfrac{1}{3}$$
 
 Let's compute the perplexity of Model A on our test set $T$ (length $N = 5$) using our multi-step derivation format:
 
 $$
 \begin{alignat*}{4}
-&&\text{perplexity}_A(T) &= [P_A(\text{"red red red red blue"})]^{-\frac{1}{5}} && \text{By definition of perplexity for a sequence of length } 5 \text{} && \\
-&& &= \left[ P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"blue"}) \right]^{-\frac{1}{5}} && \text{Assuming independence (unigram model)} && \\
-&& &= \left[ \left(\frac{1}{3}\right)^4 \times \left(\frac{1}{3}\right)^1 \right]^{-\frac{1}{5}} && \text{Substituting the uniform probabilities} && \\
-&& &= \left[ \left(\frac{1}{3}\right)^5 \right]^{-\frac{1}{5}} && \text{Simplifying exponents} && \\
-&& &= \left(\frac{1}{3}\right)^{-1} && \text{Applying } (a^b)^c = a^{b \times c} \text{ where } 5 \times -\frac{1}{5} = -1 && \\
-&& &= 3 && \text{Since } \left(\frac{1}{x}\right)^{-1} = x \text{} && \\
+&&\text{perplexity}_A(T) &= [P_A(\text{"red red red red blue"})]^{-\dfrac{1}{5}} && \text{By definition of perplexity for a sequence of length } 5 \text{} && \\
+&& &= \left[ P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"blue"}) \right]^{-\dfrac{1}{5}} && \text{Assuming independence (unigram model)} && \\
+&& &= \left[ \left(\dfrac{1}{3}\right)^4 \times \left(\dfrac{1}{3}\right)^1 \right]^{-\dfrac{1}{5}} && \text{Substituting the uniform probabilities} && \\
+&& &= \left[ \left(\dfrac{1}{3}\right)^5 \right]^{-\dfrac{1}{5}} && \text{Simplifying exponents} && \\
+&& &= \left(\dfrac{1}{3}\right)^{-1} && \text{Applying } (a^b)^c = a^{b \times c} \text{ where } 5 \times -\dfrac{1}{5} = -1 && \\
+&& &= 3 && \text{Since } \left(\dfrac{1}{x}\right)^{-1} = x \text{} && \\
 \end{alignat*}
 $$
 
@@ -684,12 +692,12 @@ Let's compute the perplexity of the same test set $T$ under Model B:
 
 $$
 \begin{alignat*}{4}
-&&\text{perplexity}_B(T) &= [P_B(\text{"red red red red blue"})]^{-\frac{1}{5}} && \text{By definition of perplexity} && \\
-&& &= \left[ P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"blue"}) \right]^{-\frac{1}{5}} && \text{Assuming unigram independence} && \\
-&& &= \left[ (0.8)^4 \times (0.1)^1 \right]^{-\frac{1}{5}} && \text{Substituting Model B's probabilities} && \\
-&& &= \left[ 0.4096 \times 0.1 \right]^{-\frac{1}{5}} && \because 0.8^4 = 0.4096 && \\
-&& &= [0.04096]^{-\frac{1}{5}} && \text{Simplifying the product} && \\
-&& &= \frac{1}{\sqrt[5]{0.04096}} && \text{Converting to reciprocal root notation} && \\
+&&\text{perplexity}_B(T) &= [P_B(\text{"red red red red blue"})]^{-\dfrac{1}{5}} && \text{By definition of perplexity} && \\
+&& &= \left[ P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"blue"}) \right]^{-\dfrac{1}{5}} && \text{Assuming unigram independence} && \\
+&& &= \left[ (0.8)^4 \times (0.1)^1 \right]^{-\dfrac{1}{5}} && \text{Substituting Model B's probabilities} && \\
+&& &= \left[ 0.4096 \times 0.1 \right]^{-\dfrac{1}{5}} && \because 0.8^4 = 0.4096 && \\
+&& &= [0.04096]^{-\dfrac{1}{5}} && \text{Simplifying the product} && \\
+&& &= \dfrac{1}{\sqrt[5]{0.04096}} && \text{Converting to reciprocal root notation} && \\
 && &\approx 1.89 && \text{Evaluating the inverse fifth root} && \\
 \end{alignat*}
 $$
