@@ -430,14 +430,22 @@ In a **Backoff** model, we use an either-or approach:
 * If the count is zero, we "back off" to the lower-order model.
 
 To maintain a proper probability distribution that sums to $1$, we must scale the lower-order backoff probabilities using a normalizing factor $\alpha$:
-$$P_{\text{Katz}}(w_n|w_{n-2}w_{n-1}) = \begin{cases} P^*(w_n|w_{n-2}w_{n-1}) & \text{if } C(w_{n-2}w_{n-1}w_n) > 0 \\ \alpha(w_{n-2:n-1}) P_{\text{Katz}}(w_n|w_{n-1}) & \text{otherwise} \end{cases}$$
+
+$$
+P_{\text{Katz}}(w_n|w_{n-2}w_{n-1}) = \begin{cases} P^\*(w_n|w_{n-2}w_{n-1}) & \text{if } C(w_{n-2}w_{n-1}w_n) > 0 \\
+                                                    \\ 
+                                                    \alpha(w_{n-2:n-1}) P_{\text{Katz}}(w_n|w_{n-1}) & \text{otherwise} \\
+                                      \end{cases}
+$$
 
 ##### 3.3.1.1. Decoding the Asterisk ($P^*$)
 The asterisk in $P^*(w_n|w_{n-2}w_{n-1})$ represents a **discounted (shaved-off) probability**. 
 A raw MLE probability is defined as:
+
 $$P_{\text{MLE}}(w_n|w_{n-2}w_{n-1}) = \frac{C(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})}$$
 
 By contrast, the discounted probability $P^*$ uses a shaved-off count $C^*$ derived from a discounting scheme (such as Good-Turing or Absolute Discounting):
+
 $$P^*(w_n|w_{n-2}w_{n-1}) = \frac{C^*(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})} \quad \text{where } C^* < C$$
 
 Because we have subtracted mass from every observed term, the sum of these probabilities over all seen words is strictly less than $1.0$:
