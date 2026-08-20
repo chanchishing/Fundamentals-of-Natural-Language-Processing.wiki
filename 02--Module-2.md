@@ -444,11 +444,12 @@ A raw MLE probability is defined as:
 
 $$P_{\text{MLE}}(w_n|w_{n-2}w_{n-1}) = \frac{C(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})}$$
 
-By contrast, the discounted probability $P^*$ uses a shaved-off count $C^*$ derived from a discounting scheme (such as Good-Turing or Absolute Discounting):
+By contrast, the discounted probability $P^\*$ uses a shaved-off count $C^\*$ derived from a discounting scheme (such as Good-Turing or Absolute Discounting):
 
-$$P^*(w_n|w_{n-2}w_{n-1}) = \frac{C^*(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})} \quad \text{where } C^* < C$$
+$$P^\*(w_n|w_{n-2}w_{n-1}) = \frac{C^\*(w_{n-2}w_{n-1}w_n)}{C(w_{n-2}w_{n-1})} \quad \text{where } C^\* < C$$
 
 Because we have subtracted mass from every observed term, the sum of these probabilities over all seen words is strictly less than $1.0$:
+
 $$\sum_{w \in \text{seen}} P^*(w|w_{n-2}w_{n-1}) < 1.0$$
 
 The remaining, unallocated probability mass is exactly what we use to feed the unseen words when backing off.
@@ -459,18 +460,21 @@ The term $\alpha(w_{n-2:n-1})$ is **not a global constant**. It is a **scaling f
 To find $\alpha(h)$, we make sure that the total probability we distribute to the unseen words is exactly equal to the "leftover mass" we shaved off from our seen words.
 
 Let's define the leftover mass $\beta(h)$ for a history $h$:
-$$\beta(h) = 1.0 - \sum_{w \in \text{seen}} P^*(w|h)$$
+
+$$\beta(h) = 1.0 - \sum_{w \in \text{seen}} P^\*(w|h)$$
 
 We distribute this leftover mass to the unseen words, but we want to scale their lower-order backoff probabilities $P_{\text{Katz}}(w|w_{n-1})$ proportionally. Thus, we require:
+
 $$\sum_{w \in \text{unseen}} \alpha(h) P_{\text{Katz}}(w|w_{n-1}) = \beta(h)$$
 
 Since $\alpha(h)$ is constant with respect to the summation over $w$, we pull it out and solve for it:
 
-$$\alpha(h) = \frac{\beta(h)}{\sum_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})} = \frac{1.0 - \sum_{w \in \text{seen}} P^*(w|w_{n-2}w_{n-1})}{\sum_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})}$$
+$$\alpha(h) = \frac{\beta(h)}{\sum\limits_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})} = \frac{1.0 - \sum\limits_{w \in \text{seen}} P^\*(w|w_{n-2}w_{n-1})}{\sum_\limits{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})}$$
+
 
 ##### 3.3.1.3. Recursive Dependency of Backoff
 Calculating $\alpha(h)$ is highly complex because of its **recursive dependency**:
-* To calculate the denominator $\sum_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})$, we must compute the backoff probabilities of these unseen words.
+* To calculate the denominator $\sum\limits_{w \in \text{unseen}} P_{\text{Katz}}(w|w_{n-1})$, we must compute the backoff probabilities of these unseen words.
 * If a bigram $w_{n-1}w$ is itself unseen, calculating $P_{\text{Katz}}(w|w_{n-1})$ will trigger a backoff to the unigram, requiring us to calculate a lower-order scaling factor $\alpha(w_{n-1})$!
 * This recursive dependency makes Katz Backoff computationally expensive and difficult to scale to massive, high-vocabulary corpora.
 
@@ -483,7 +487,13 @@ Stupid Backoff abandons the requirement of producing a mathematically proper pro
 * It does not discount the numerator counts for observed sequences, using the raw, unadjusted MLE relative frequency.
 * If a sequence is unseen, it simply backs off to the lower-order score multiplied by a flat, context-independent step-down penalty $\lambda$:
 
-$$S(w_i | w_{i-N+1:i-1}) = \begin{cases} \frac{C(w_{i-N+1:i})}{C(w_{i-N+1:i-1})} & \text{if } C(w_{i-N+1:i}) > 0 \\ \lambda S(w_i | w_{i-N+2:i-1}) & \text{otherwise} \end{cases}$$
+$$
+S(w_i | w_{i-N+1:i-1}) = \begin{cases} 
+                            \dfrac{C(w_{i-N+1:i})}{C(w_{i-N+1:i-1})} & \text{if } C(w_{i-N+1:i}) > 0 \\
+                            \\
+                            \lambda S(w_i | w_{i-N+2:i-1}) & \text{otherwise} \\
+                          \end{cases}
+$$
 
 This recursion terminates in the unigram score:
 $$S(w_i) = \frac{C(w_i)}{N}$$
@@ -493,16 +503,18 @@ Unlike the mixture weights in linear interpolation (which must sum to $1.0$), th
 
 ##### 3.3.2.3. Why "Sheer Data Volume" Compensates for Improper Normalization
 While Stupid Backoff does not sum to $1.0$, it is extremely popular for web-scale datasets for two reasons:
-1. **Ranking is What Matters**: In major NLP applications like Machine Translation and Automatic Speech Recognition, we use the language model to score candidate sequences and select the highest-scoring candidate via $\arg\max$. For this task, **absolute probabilities do not matter—only relative rankings do**. A model can rank candidates perfectly even if its scores are unnormalized.
+1. **Ranking is What Matters**: In major NLP applications like Machine Translation and Automatic Speech Recognition, we use the language model to score candidate sequences and select the highest-scoring candidate via $\text{argmax}$. For this task, **absolute probabilities do not matter—only relative rankings do**. A model can rank candidates perfectly even if its scores are unnormalized.
 2. **Zeros Disappear in Massive Corpora**: When training on multi-billion or trillion-token datasets (like the Google Web 1T corpus), almost all grammatically and semantically plausible bigrams and trigrams are observed. The model rarely has to trigger the backoff step, meaning that unnormalized backoff scores are seldom used, and the raw MLE counts provide highly accurate predictions.
 
 #### 3.3.3. Linear Interpolation
 Rather than choosing either the higher-order model or the lower-order model, **Interpolation** combines them by calculating a weighted average of all orders.
 
 For a trigram model, simple **Linear Interpolation** combines unigram, bigram, and trigram MLE probabilities:
+
 $$\hat{P}(w_n | w_{n-2}w_{n-1}) = \lambda_1 P(w_n) + \lambda_2 P(w_n|w_{n-1}) + \lambda_3 P(w_n|w_{n-2}w_{n-1})$$
 
 To ensure this results in a valid probability distribution, the mixture weights must sum to exactly $1.0$:
+
 $$\sum_{i} \lambda_i = 1 \quad \text{and} \quad \lambda_i \ge 0$$
 
 These lambdas are **global constants**, meaning that the same three weights ($\lambda_1, \lambda_2, \lambda_3$) are applied uniformly across the entire corpus, regardless of what words or contexts are being evaluated.
