@@ -561,3 +561,162 @@ $$P_{\text{Infinigram}}(w_i | \text{context}) = \lambda P_{\text{N-gram}}(w_i | 
 > **Infinigram Example**:\
 > Consider predicting the next word in: `"The water is so transparent at the bottom..."`\
 > Instead of truncating the context to a fixed window (e.g., $3$ words for a trigram), the Infinigram query server can search the suffix tree of a multi-trillion token corpus to find counts for the entire $8\text{-gram}$ context, resolving the prediction with maximum historical fidelity.
+
+# Module 2 Study Notes: Foundations of N-gram Language Modeling
+
+## 4. Evaluating Language Models
+
+Developing and deploying language models requires a rigorous, consistent mechanism for evaluation. This process is rarely done to reach an absolute score; instead, we evaluate models to answer a fundamental question: **Did the design choices we made (context length, smoothing algorithm, hyperparameters) actually make our language model better?**
+
+
+
+### 4.1. Evaluation Methodologies
+
+#### 4.1.1. Extrinsic vs. Intrinsic Evaluation
+To assess the performance of a language model, we can choose between two main methodologies:
+
+##### 4.1.1.1. Extrinsic Evaluation (End-to-End Evaluation)
+The gold standard for evaluating a language model is to embed it directly in a downstream real-world application (such as Automatic Speech Recognition or Machine Translation) and measure how much the final application's performance improves. 
+* **Process**: We run the entire system twice—once with the old language model and once with the new candidate model. We then compare the system's output accuracy (e.g., Word Error Rate in speech, or BLEU score in translation).
+* **Disadvantages**: This is extremely expensive and time-consuming. Running a massive downstream NLP pipeline for every minor tweak in a language model prohibits rapid iteration. Furthermore, it is difficult to optimize a single general-purpose language model if it is meant to support multiple different downstream applications.
+
+##### 4.1.1.2. Intrinsic Evaluation
+As an alternative to expensive downstream tests, we can perform an **intrinsic evaluation**. This assesses the quality of a model independent of any specific application, allowing researchers to run rapid, lightweight experiments.
+* **The Operational Concept**: A superior language model is one that assigns a higher probability to real, grammatical, and natural language sequences than a poor model. If a model cannot distinguish a good sentence from "word salad," it is because it assigns too much probability mass to bad sequences and too little to good ones. Thus, **given a text collection and two alternative language models, the model that assigns a higher probability to that text is the better model**.
+
+#### 4.1.2. Dataset Splits: Training, Development, and Test Sets
+To evaluate our model without bias, we must divide our available data into three strictly non-overlapping datasets:
+
+```
++---------------------------------------------------------------------------------+
+|                                  TOTAL CORPUS                                   |
++------------------------------------+------------------------+-------------------+
+|            TRAINING SET            |    DEVELOPMENT SET     |     TEST SET      |
+|  - Used to collect counts & MLE    |  - Used to optimize    |  - Held-out       |
+|    parameter estimates             |    lambdas / smoothing |  - Evaluated ONCE |
+|  - Large majority of the corpus    |  - Drawn same as test  |  - No leakage     |
++------------------------------------+------------------------+-------------------+
+```
+
+1. **Training Set**: The corpus from which we extract our N-gram counts to compute the Maximum Likelihood Estimates. It constitutes the vast majority of our text.
+2. **Development Set (Devset / Validation Set)**: A separate portion of text drawn from the same distribution as the test set. We use the devset for rapid experimentation, debugging, and tuning hyperparameters (such as setting the $\lambda$ weights in linear interpolation or the $k$ value in Add-k smoothing).
+3. **Test Set (Held-Out Set)**: A strictly withheld dataset that is not touched during any phase of training or hyperparameter tuning. We run our model on the test set **only once** (or a very few times) at the very end of our development cycle to obtain an unbiased estimate of how well our model generalizes to unseen data.
+
+#### 4.1.3. Data Contamination
+If we accidentally allow any part of our test set to bleed into the training set, we commit **data contamination** (or "training on the test set").
+* **Consequence**: Since the model has already seen the test sentences, it will assign them an artificially high probability. This introduces a massive, optimistic bias, making our perplexity scores look deceptively low and completely invalidating our evaluation.
+
+
+
+### 4.2. Intrinsic Evaluation Metrics
+
+#### 4.2.1. The Failure of Direct Probabilities (Numerical Underflow)
+While the joint probability of a test corpus $W = w_1 w_2 \dots w_N$ is our fundamental yardstick, computing this joint probability directly is practically impossible:
+* By the chain rule, $P(W)$ is the product of hundreds of thousands of conditional probabilities:
+  $$P(W) = \prod_{i=1}^N P(w_i | w_{1:i-1})$$
+* Since each term $P(w_i | w_{1:i-1}) \le 1.0$ (and is usually extremely small), multiplying them together will cause the product to trend toward zero exponentially quickly.
+* For any test set of a realistic size, this multiplication will immediately result in **numerical underflow**, where the value becomes smaller than a computer's floating-point system can store, rounding to exactly $0.0$.
+
+#### 4.2.2. Log Probabilities and Cross Entropy
+To eliminate the risk of numerical underflow, we perform all language model storage and computations in **log space**. 
+* **The Log-Space Identity**: Multiplying probabilities in linear space is equivalent to adding their logarithms in log space:
+  $$p_1 \times p_2 \times p_3 \times p_4 = \exp(\log p_1 + \log p_2 + \log p_3 + \log p_4)$$
+* By converting each probability to a log (typically base 2 or natural log), we transform extremely small positive decimals into stable negative numbers (ranging from $-\infty$ to $0$).
+* Pushing the log inside the product converts the product into a summation:
+  $$\log_2 P(W) = \sum_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+* To create a length-independent metric, we divide this joint log probability by the number of tokens $N$ in our test sequence. This gives us our formal definition of **Cross-Entropy** (commonly represented as $H(W)$):
+  $$H(W) = -\frac{1}{N} \log_2 P(w_1 w_2 \dots w_N) = -\frac{1}{N} \sum_{i=1}^N \log_2 P(w_i|w_1 \dots w_{i-1})$$
+* **Intuition**: Cross-entropy measures the **average, per-word log-probability** that the model assigns to the test corpus.
+
+#### 4.2.3. Perplexity
+Historically, the standard reporting metric for language models is **Perplexity (abbreviated as PP or PPL)**, which is defined as $2$ raised to the power of the cross-entropy:
+
+$$
+\begin{alignat*}{4}
+&&H(W) &= -\frac{1}{N} \log_2 P(w_1 \dots w_N) && \text{By definition of cross-entropy rate approximation} && \\
+&&\text{Perplexity}(W) &= 2^{H(W)} && \text{By definition of perplexity in information theory} && \\
+&& &= 2^{-\frac{1}{N} \log_2 P(w_1 \dots w_N)} && \text{Substituting the expression for } H(W) && \\
+&& &= \left( 2^{\log_2 P(w_1 \dots w_N)} \right)^{-\frac{1}{N}} && \text{Applying the exponent power rule: } a^{bc} = (a^b)^c && \\
+&& &= [P(w_1 \dots w_N)]^{-\frac{1}{N}} && \because 2^{\log_2 x} = x \text{ (Inverse function identity)} && \\
+&& &= \sqrt[N]{\frac{1}{P(w_1 w_2 \dots w_N)}} && \text{Rewriting negative fractional exponent as reciprocal root} && \\
+&& &= \sqrt[N]{\prod_{i=1}^N \frac{1}{P(w_i | w_1 \dots w_{i-1})}} && \text{Decomposing via the chain rule} && \\
+\end{alignat*}
+$$
+
+Because of the reciprocal (inverse) in this equation, **perplexity has an inverse relationship with probability**.
+* A model that is better at predicting the test set will assign it a **higher probability**, resulting in a **lower perplexity**.
+* **Minimizing perplexity is mathematically equivalent to maximizing the test set probability**.
+
+#### 4.2.4. Perplexity as the Weighted Average Branching Factor
+To build a strong physical intuition for perplexity, we can think of it as the **weighted average branching factor** of the language. The branching factor of a language is simply the number of possible next words that can follow any given word.
+
+> **The 3-Color Artificial Language Example**:
+> Imagine a simple, non-probabilistic language whose vocabulary consists of only three colors:
+> $$L = \{\text{red}, \text{blue}, \text{green}\}$$
+> If any color can follow any other color with equal likelihood, the branching factor is exactly $3$.
+> 
+> Let's analyze a test set $T = \text{"red red red red blue"}$ under two different Language Models (LMs):
+
+##### **Model A (No Information / Uniform Model)**
+This model assumes all words are equally likely:
+$$P(\text{red}) = \frac{1}{3}, \quad P(\text{green}) = \frac{1}{3}, \quad P(\text{blue}) = \frac{1}{3}$$
+
+Let's compute the perplexity of Model A on our test set $T$ (length $N = 5$) using our multi-step derivation format:
+
+$$
+\begin{alignat*}{4}
+&&\text{perplexity}_A(T) &= [P_A(\text{"red red red red blue"})]^{-\frac{1}{5}} && \text{By definition of perplexity for a sequence of length } 5 \text{} && \\
+&& &= \left[ P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"red"}) \times P_A(\text{"blue"}) \right]^{-\frac{1}{5}} && \text{Assuming independence (unigram model)} && \\
+&& &= \left[ \left(\frac{1}{3}\right)^4 \times \left(\frac{1}{3}\right)^1 \right]^{-\frac{1}{5}} && \text{Substituting the uniform probabilities} && \\
+&& &= \left[ \left(\frac{1}{3}\right)^5 \right]^{-\frac{1}{5}} && \text{Simplifying exponents} && \\
+&& &= \left(\frac{1}{3}\right)^{-1} && \text{Applying } (a^b)^c = a^{b \times c} \text{ where } 5 \times -\frac{1}{5} = -1 && \\
+&& &= 3 && \text{Since } \left(\frac{1}{x}\right)^{-1} = x \text{} && \\
+\end{alignat*}
+$$
+
+Because Model A has no information, its perplexity is exactly $3$—meaning that at every step, it is "perplexed" by an average of exactly $3$ equal choices.
+
+##### **Model B (Probabilistic Model)**
+Now suppose we train Model B on a corpus where `"red"` is highly predominant:
+$$P(\text{red}) = 0.8, \quad P(\text{green}) = 0.1, \quad P(\text{blue}) = 0.1$$
+
+Let's compute the perplexity of the same test set $T$ under Model B:
+
+$$
+\begin{alignat*}{4}
+&&\text{perplexity}_B(T) &= [P_B(\text{"red red red red blue"})]^{-\frac{1}{5}} && \text{By definition of perplexity} && \\
+&& &= \left[ P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"red"}) \times P_B(\text{"blue"}) \right]^{-\frac{1}{5}} && \text{Assuming unigram independence} && \\
+&& &= \left[ (0.8)^4 \times (0.1)^1 \right]^{-\frac{1}{5}} && \text{Substituting Model B's probabilities} && \\
+&& &= \left[ 0.4096 \times 0.1 \right]^{-\frac{1}{5}} && \because 0.8^4 = 0.4096 && \\
+&& &= [0.04096]^{-\frac{1}{5}} && \text{Simplifying the product} && \\
+&& &= \frac{1}{\sqrt[5]{0.04096}} && \text{Converting to reciprocal root notation} && \\
+&& &\approx 1.89 && \text{Evaluating the inverse fifth root} && \\
+\end{alignat*}
+$$
+
+**Intuition**: Even though the vocabulary still contains $3$ colors, because `"red"` is extremely predictable and occurs frequently in our test set, Model B is much less "surprised". Its perplexity of $1.89$ tells us that, on average, the model's uncertainty at each step is equivalent to selecting from a pool of only $1.89$ equally likely options rather than the full $3$.
+
+
+
+### 4.3. Empirical Trends and Practical Issues
+
+#### 4.3.1. Performance Comparison (The WSJ Experiment)
+To see how perplexity measures performance in practice, consider an experiment where unigram, bigram, and trigram models were trained on **38 million words** of the Wall Street Journal (WSJ) and tested on **1.5 million words** from the same source:
+
+| Model Type | Perplexity (WSJ Test Set) | Relative Error Reduction |
+| :--- | :--- | :--- |
+| **Unigram** | **962** | *Baseline* |
+| **Bigram** | **170** | **82%** reduction from Unigram |
+| **Trigram** | **109** | **36%** reduction from Bigram |
+
+This experiment demonstrates two critical facts:
+1. **Longer contexts yield better (lower) perplexity**: As we increase $n$, our model has more information to make its next-word predictions, resulting in higher probabilities assigned to the test set, which translates to a lower perplexity.
+2. **Why we report Perplexity over Entropy**: Moving from a bigram to a trigram results in a major **61-point drop** in perplexity, but only a **0.7-bit improvement** in entropy. Perplexity has a much wider range, making minor modeling improvements highly discernible and easy to track. (It is also far more impressive to report a "36% relative reduction in perplexity" to a supervisor than a "0.7-bit entropy improvement"!)
+
+#### 4.3.2. Practical Challenges of Language Model Evaluation
+While perplexity is an exceptionally useful tool, applying it in the real world comes with several severe hurdles:
+
+1. **The Vocabulary Constraint**: **Perplexities of two different language models are ONLY comparable if they use identical vocabularies**. If Model A has a vocabulary of $50,000$ words and Model B has a pruned vocabulary of $10,000$ words, Model B will naturally have a lower perplexity simply because it is choosing from fewer alternatives. This is a mathematical artifact, not an indication of a better model.
+2. **The Tokenizer Trap**: Changes in tokenization methods (such as word-level vs. character-level vs. Byte-Pair Encoding subword tokenizers) completely change the number of tokens $N$ in the denominator of our cross-entropy calculation. This makes comparing perplexity values across different tokenizers mathematically invalid.
+3. **Corpus and Genre Diversity**: Language models are highly sensitive to the genre and dialect of their training corpus. A model trained on the Wall Street Journal will perform terribly (yielding massive, near-infinite perplexities) if evaluated on Shakespeare or social media text because the vocabulary, syntactic patterns, and slang will not align.
+4. **The Intrinsic Limit**: Ultimately, **an improvement in perplexity does not guarantee an improvement in your downstream task**. The history of NLP is littered with models that showed a lower perplexity on paper but failed to provide any measurable improvement in actual Speech Recognition or Machine Translation accuracy. Therefore, intrinsic perplexity improvements should always be validated with an end-to-end extrinsic evaluation when possible.
