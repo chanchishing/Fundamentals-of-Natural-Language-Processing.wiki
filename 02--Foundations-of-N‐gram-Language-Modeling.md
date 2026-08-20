@@ -1,5 +1,3 @@
-# Module 2 Study Notes: Foundations of N-gram Language Modeling
-
 ## 1. Introduction to Probabilistic Language Models
 
 Probabilistic language models (or **language models** for short) are the first of the three pillars of modern Natural Language Processing (NLP). At their core, they provide a mathematically sound and powerful way to reason about language by assigning probabilities to sequences of linguistic elements.
@@ -146,7 +144,6 @@ Each individual component in this multiplication has a clear, intuitive meaning 
 
 This factoring grounds our sequence probabilities in simple, physical frequencies of word co-occurrences. However, as we will discuss in the next section, when the context length $n$ grows, we run into a major practical hurdle: **sparsity**.
 
-# Module 2 Study Notes: Foundations of N-gram Language Modeling
 
 ## 2. N-Gram Language Models and the Markov Assumption
 
@@ -283,8 +280,6 @@ The number of possible 4-grams is $V^4 = 7 \times 10^{17}$. Since the Shakespear
 Once the model generates `"It cannot be"`, there might only be a single word in the entire training corpus that ever followed that trigram. As a result, the model is trapped with a probability of $1.0$ for that single option, forcing it to regurgitate the training data exactly. 
 
 This illustrates the fundamental trade-off: **Higher-order models capture richer syntax and context but suffer from severe overfitting due to count sparsity.**
-
-# Module 2 Study Notes: Foundations of N-gram Language Modeling
 
 ## 3. Overcoming Sparsity: Smoothing, Interpolation, and Backoff
 
@@ -561,8 +556,6 @@ $$P_{\text{Infinigram}}(w_i | \text{context}) = \lambda P_{\text{N-gram}}(w_i | 
 > **Infinigram Example**:\
 > Consider predicting the next word in: `"The water is so transparent at the bottom..."`\
 > Instead of truncating the context to a fixed window (e.g., $3$ words for a trigram), the Infinigram query server can search the suffix tree of a multi-trillion token corpus to find counts for the entire $8\text{-gram}$ context, resolving the prediction with maximum historical fidelity.
-
-# Module 2 Study Notes: Foundations of N-gram Language Modeling
 
 ## 4. Evaluating Language Models
 
