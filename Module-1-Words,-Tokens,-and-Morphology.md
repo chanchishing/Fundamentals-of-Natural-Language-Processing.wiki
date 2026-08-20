@@ -1,20 +1,3 @@
-# NLP Module 1 Complete Study Guide: Words, Tokens, and Morphology
-
-## Table of Contents
-1. [Slide 1: What is a Word? The Complexities of Token Counting](#slide-1-what-is-a-word-the-complexities-of-token-counting)
-2. [Slide 2: Linguistic Morphology: Stems, Morphemes, and Processes](#slide-2-linguistic-morphology-stems-morphemes-and-processes)
-3. [Slide 3: Morphological Typology & Cross-Linguistic Diversity](#slide-3-morphological-typology--cross-linguistic-diversity)
-4. [Slide 4: The Text Normalization Pipeline & The Shakespeare Study](#slide-4-the-text-normalization-pipeline--the-shakespeare-study)
-5. [Slide 5: Vocabulary Growth & Out-Of-Vocabulary (OOV) Challenges](#slide-5-vocabulary-growth--out-of-vocabulary-oov-challenges)
-6. [Slide 6: Word Segmentation, Sentence Boundaries, & Max Match](#slide-6-word-segmentation-sentence-boundaries--max-match)
-7. [Slide 7: Subword Tokenization: The BPE Algorithm](#slide-7-subword-tokenization-the-bpe-algorithm)
-8. [Slide 8: BPE Dry Run (Part 1): Training and Learned Merges](#slide-8-bpe-dry-run-part-1-training-and-learned-merges)
-9. [Slide 9: BPE Dry Run (Part 2): Tokenizing Unseen Text](#slide-9-bpe-dry-run-part-2-tokenizing-unseen-text)
-10. [Slide 10: Subword Tokenization: BPE in Practice & Variations](#slide-10-subword-tokenization-bpe-in-practice--variations)
-12. [Slide 11: Pretokenization, SuperBPE, & Multilingual Bias](#slide-11-pretokenization-superbpe--multilingual-bias)
-
----
-
 ## Slide 1: What is a Word? The Complexities of Token Counting
 
 ### The Word Boundary Problem
