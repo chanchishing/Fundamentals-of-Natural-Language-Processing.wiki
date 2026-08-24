@@ -264,10 +264,6 @@ We can vectorize this multi-class scoring and activation process using matrices.
 We organize the weights of all $K$ classes into a single **weight matrix** $W$ of shape $K \times n$, where each row $k$ contains the weight vector $\overrightarrow{w}_k$ for class $k$:
 
 $$
-W = \begin{bmatrix} \text{---} & \overrightarrow{w}_1^T & \text{---} \\ \text{---} & \overrightarrow{w}_2^T & \text{---} \\ & \vdots & \\ \text{---} & \overrightarrow{w}_K^T & \text{---} \end{bmatrix}
-$$
-
-$$
 W = \begin{bmatrix} 
       \text{---} & \overrightarrow{w}_1^T & \text{---} \\
       \text{---} & \overrightarrow{w}_2^T & \text{---} \\
