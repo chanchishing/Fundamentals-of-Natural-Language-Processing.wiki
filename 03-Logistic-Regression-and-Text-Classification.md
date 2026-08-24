@@ -77,3 +77,182 @@ To make a final hard classification, the system employs the **argmax strategy**.
 
 $$\hat{y} = \underset{c \in C}{\text{argmax }} P(c \mid T)$$
 
+## 2. Logistic Regression: The Classification Function
+
+### 2.1. Feature Representation and Vectorization
+
+#### 2.1.1. Representing Text as Numeric Feature Vectors
+For logistic regression to process text, we cannot feed raw words or sentences directly into the mathematical model. Instead, we must represent the text using a numerical representation. The standard approach is to represent each text observation as a **numeric feature vector**, which we denote as $\overrightarrow{x}$. A **feature** is a simple, readily discerned attribute of a text that can be captured by a numerical value and is plausibly useful as a clue for determining the class.
+
+These features are typically extracted using computational techniques such as **regular expressions**. We can represent these features in two main ways:
+1. **Count-Based Features:** Features that represent frequency, such as the number of times a certain word (e.g., a pronoun) or character (e.g., an exclamation point) appears in the text.
+2. **Binary Features (Flags):** Categorical features indicating presence or absence, represented as $1$ if the feature is present and $0$ if it is not. For example, "does this review contain an ALL CAPS word?".
+
+Once a set of $n$ features is extracted, the text is represented as an $n$-dimensional numeric vector $\overrightarrow{x}$:
+$$\overrightarrow{x} = [x_1, x_2, \dots, x_n]^T$$
+
+From this point forward, the original text itself is discarded, and the model operates strictly on this feature vector $\overrightarrow{x}$.
+
+#### 2.1.2. Hand-designed Sentiment Lexicons and Domain-Specific Features
+In classical NLP, feature engineering relies on human linguistic intuition.
+* **Sentiment Lexicons:** Compiled lists of words with pre-established emotional polarity (stable affect). Words like "gorgeous," "fabulous," "tasty," and "nice" are reliably positive across domains, while "gross," "cheap," "lousy," and "abysmal" are reliably negative.
+* **Domain Sensitivity:** However, many features are highly sensitive to context and domain. For instance, the adjective "long" has negative associations in a car review ("long braking distance") but positive ones in a consumer electronics review ("long battery life"). Similarly, a content word like "bathtub" has different implications in a hotel review than in a standard apartment listing.
+* **Feature Interactions:** Hand-designed features can also capture interactions. For example, in period disambiguation (deciding if a period denotes the end of a sentence or an abbreviation), a period on "St." is less likely to be an end-of-sentence marker if the preceding word was capitalized (e.g., "Main St."). These are called **feature templates**.
+
+#### 2.1.3. Hand-designed Features vs. Representation Learning
+While designing features by hand using linguistic insight was the dominant paradigm, it has significant drawbacks:
+1. **High Human Effort:** Hand-crafting features and feature templates requires extensive manual labor, linguistic expertise, and iterative error analysis.
+2. **Sparsity and Fragility:** Hand-designed systems can be fragile when applied to new domains or shifting language patterns.
+
+Consequently, modern NLP has shifted away from hand-designed features toward **representation learning**. In representation learning, features are learned automatically from raw text in an unsupervised or self-supervised manner, allowing the system to discover optimal representations without human intervention.
+
+### 2.2. Linear Scoring Function
+
+#### 2.2.1. Weighted Sum and Bias: The Raw Score
+For a binary classifier, the model associates a real-valued weight $w_i$ with each feature $x_i$. The weight $w_i$ represents the importance of feature $x_i$ in predicting the positive class.
+* **Positive weights** provide evidence that the text belongs to the positive class (e.g., the word "fabulous" in sentiment analysis).
+* **Negative weights** provide evidence against the positive class (or in favor of the negative class, e.g., the word "lousy").
+* **The Bias Term ($b$):** The bias (or intercept) is a real-valued scalar added to the weighted sum. Geometrically, the weights determine the slope of the decision boundary, while the bias determines where the boundary lies relative to the origin.
+
+The raw model score $z$ is computed as the algebraic sum of the weighted features plus the bias term:
+$$z = \left(\sum_{i=1}^n w_i x_i\right) + b$$
+
+This score $z$ represents the model's net evidence or "assessment" of how well the text fits the positive class. Since weights, features, and bias can be any real numbers, the raw score $z$ can lie anywhere from negative infinity to positive infinity on the real number line:
+$$z \in (-\infty, \infty)$$
+
+#### 2.2.2. Vectorized Notation for Scores: Dot Products and Matrix Operations
+To eliminate mathematical clutter and leverage modern parallel processing hardware, we vectorize this scoring function. 
+Let us define the weight vector $\overrightarrow{w}$ and the feature vector $\overrightarrow{x}$ as column vectors of size $n \times 1$:
+$$\overrightarrow{w} = \begin{bmatrix} w_1 \\ w_2 \\ \vdots \\ w_n \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix}$$
+
+Using the **dot product** notation, we can write the score $z$ as:
+$$z = \overrightarrow{w} \cdot \overrightarrow{x} + b$$
+
+Using matrix multiplication, we transpose the column vector $\overrightarrow{w}$ into a row vector $\overrightarrow{w}^T$ of size $1 \times n$. The score is then computed as the matrix product of the transposed weight vector and the feature vector plus the bias:
+$$z = \overrightarrow{w}^T \overrightarrow{x} + b$$
+
+We can make this notation even more compact by incorporating the bias term $b$ directly into our vectors. We define a dummy feature $x_0 = 1$ and set the corresponding weight $w_0 = b$. This yields our final compact scoring notation:
+$$\overrightarrow{w} = \begin{bmatrix} w_0 \\ w_1 \\ \vdots \\ w_n \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_0 \\ x_1 \\ \vdots \\ x_n \end{bmatrix}$$
+$$z = \overrightarrow{w}^T \overrightarrow{x}$$
+
+### Professor's Pedagogical Sidebar: Dot Products and Vector Transposition
+For an AP-math student, let's break down why we write $z = \overrightarrow{w}^T \overrightarrow{x} + b$.
+
+A **vector** is simply a list of numbers. In standard linear algebra, we represent vectors as columns (vertical lists). If we have a weight vector $\overrightarrow{w}$ and a feature vector $\overrightarrow{x}$:
+$$\overrightarrow{w} = \begin{bmatrix} w_1 \\ w_2 \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}$$
+
+We cannot directly multiply two column vectors because their dimensions do not align for matrix multiplication (you cannot multiply a $2 \times 1$ matrix by another $2 \times 1$ matrix). To multiply them, we **transpose** the weight vector. Transposition flips a column vector into a horizontal row vector:
+$$\overrightarrow{w}^T = \begin{bmatrix} w_1 & w_2 \end{bmatrix}$$
+
+Now, we can multiply the row vector ($1 \times 2$) by the column vector ($2 \times 1$). The matrix multiplication rule says we multiply corresponding elements and add them together:
+$$\overrightarrow{w}^T \overrightarrow{x} = \begin{bmatrix} w_1 & w_2 \end{bmatrix} \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = w_1 x_1 + w_2 x_2$$
+
+This is mathematically identical to the **dot product** ($\overrightarrow{w} \cdot \overrightarrow{x}$) and yields a single scalar number. It is a highly clean and efficient way to write weighted sums!
+
+### 2.3. The Sigmoid Function (Binary Classification)
+
+#### 2.3.1. Mathematical Formulation and Sigmoid Properties
+The raw score $z \in (-\infty, \infty)$ is not a valid probability. To map this score into a valid probability range of $(0, 1)$, logistic regression passes $z$ through the **logistic sigmoid function**, denoted by $\sigma(z)$:
+$$\sigma(z) = \frac{1}{1 + e^{-z}}$$
+
+The sigmoid function has several elegant mathematical properties that make it ideal for probabilistic classification:
+1. **Asymptotic Limits:**
+   * As $z \to \infty$, the term $e^{-z} \to 0$, so the fraction $\sigma(z) \to 1$.
+   * As $z \to -\infty$, the term $e^{-z} \to \infty$, making the denominator infinitely large, so $\sigma(z) \to 0$.
+2. **Symmetry around Zero:** A raw score of $z = 0$ yields a probability of exactly $0.5$:
+   $$\sigma(0) = \frac{1}{1 + e^{0}} = \frac{1}{2} = 0.5$$
+   In binary classification, a probability of $0.5$ represents maximal uncertainty (50/50 split between positive and negative classes).
+3. **Complementary Symmetry:** The sigmoid function satisfies the property:
+   $$1 - \sigma(z) = \sigma(-z)$$
+   This means we only need to compute the probability of the positive class $\hat{y} = P(y = 1 \mid \overrightarrow{x}) = \sigma(z)$. The probability of the negative class is implicitly $P(y = 0 \mid \overrightarrow{x}) = 1 - \sigma(z) = \sigma(-z)$.
+4. **Differentiability:** The function is smooth and differentiable everywhere, with a simple derivative that is crucial for gradient-based learning:
+   $$\frac{d\sigma(z)}{dz} = \sigma(z)(1 - \sigma(z))$$
+
+#### 2.3.2. Mapping Raw Scores to Probabilities
+Under this probabilistic scheme, our model's predictions are formulated as:
+$$\hat{y} = P(y = 1 \mid \overrightarrow{x}) = \sigma(\overrightarrow{w}^T \overrightarrow{x} + b)$$
+$$P(y = 0 \mid \overrightarrow{x}) = 1 - \sigma(\overrightarrow{w}^T \overrightarrow{x} + b)$$
+
+To convert these "soft" probabilities into a final "hard" binary decision, the model compares the probability $\hat{y}$ to a **decision boundary**. The standard decision boundary is set at $0.5$:
+$$\text{decision}(\overrightarrow{x}) = \begin{cases} 1 & \text{if } P(y = 1 \mid \overrightarrow{x}) > 0.5 \\ 0 & \text{otherwise} \end{cases}$$
+
+Geometrically, since $\sigma(z) > 0.5$ when $z > 0$, this decision boundary corresponds to checking whether the raw score $z$ is positive:
+$$\text{decision}(\overrightarrow{x}) = \begin{cases} 1 & \text{if } \overrightarrow{w}^T \overrightarrow{x} + b > 0 \\ 0 & \text{otherwise} \end{cases}$$
+
+#### 2.3.3. Scoring Graph: Visualizing as a Computation Graph
+We can visualize this mathematical pipeline as a **computation graph**, a structural framework that is fundamental to understanding neural networks. In this graph:
+* **Nodes** represent variables (inputs, intermediate states, and outputs).
+* **Directed Edges** represent computational pathways, labeled with their corresponding weights.
+
+```
+Inputs          Weights & Summation       Activation Function       Output
+ (x_1) ----------( * w_1 )---------\
+                                    \
+ (x_2) ----------( * w_2 )----------+---> [ z = ∑ w_i x_i + b ] ---> [ σ(z) ] ---> ŷ
+                                    /
+ (b) ------------( * 1   )---------/
+```
+
+1. **Input Layer:** Features $x_1, x_2, \dots, x_n$ and bias $b$ are entered as input nodes.
+2. **Linear Combination:** The input values are multiplied by their respective edge weights $w_i$ and summed to compute the raw score (logit) $z$.
+3. **Activation Node:** The logit $z$ is passed through the sigmoid activation function node to yield the final scalar probability estimate $\hat{y}$.
+
+### 2.4. The Softmax Function (Multiclass Classification)
+
+#### 2.4.1. Concept of Multinomial (Multi-class) Classification
+In many real-world applications, we must classify text into one of $K$ mutually exclusive categories (where $K > 2$), which is known as **multiclass** or **multinomial classification**:
+* **Spam Filters:** Classifying emails into three classes: \{Spam, Suspect/Maybe, Not Spam\}.
+* **Sentiment Analysis:** 3-way sentiment: \{Positive, Negative, Neutral\}.
+* **Part-of-Speech Tagging:** Assigning a word to one of 30+ parts of speech.
+* **Language Models:** Predicting the next word out of a vocabulary of $|V|$ possible words ($|V|$-way classification).
+
+This "one-of-$K$" classification is distinct from **multi-label classification**, where a single text can simultaneously belong to multiple classes (e.g., a news article about Disney belonging to Sports, Business, and Entertainment simultaneously). Under one-of-$K$ classification, the true label is represented as a **one-hot vector** $\overrightarrow{y}$ of length $K$, where the correct class $c$ has $y_c = 1$ and all other entries are $0$:
+$$\overrightarrow{y} = [0, \dots, 0, 1, 0, \dots, 0]^T$$
+
+#### 2.4.2. Softmax Formula and Normalization
+To handle $K$ classes, the easiest way to think about the model is as a series of $K$ separate binary classifiers. Each class $k$ has its own set of parameters (weight vector $\overrightarrow{w}_k$ and bias $b_k$), which produces a separate raw score $z_k$:
+$$z_k = \overrightarrow{w}_k^T \overrightarrow{x} + b_k$$
+
+To transform these $K$ independent raw scores into a valid probability distribution where each probability lies in the range $[0, 1]$ and their sum across all classes is exactly $1$, we use the **softmax function**:
+$$\hat{y}_k = P(y_k = 1 \mid \overrightarrow{x}) = \text{softmax}(z_k) = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$$
+
+The denominator $\sum_{j=1}^K e^{z_j}$ sums the exponentiated scores of all classes, acting as a normalizer to ensure that the final scores represent a mathematically valid probability distribution.
+
+#### 2.4.3. Softmax in Matrix Form
+We can vectorize this multi-class scoring and activation process using matrices. 
+We organize the weights of all $K$ classes into a single **weight matrix** $W$ of shape $K \times n$, where each row $k$ contains the weight vector $\overrightarrow{w}_k$ for class $k$:
+$$W = \begin{bmatrix} \text{---} & \overrightarrow{w}_1^T & \text{---} \\ \text{---} & \overrightarrow{w}_2^T & \text{---} \\ & \vdots & \\ \text{---} & \overrightarrow{w}_K^T & \text{---} \end{bmatrix}$$
+
+We also organize the class-wise biases into a **bias vector** $\overrightarrow{b}$ of size $K \times 1$:
+$$\overrightarrow{b} = [b_1, b_2, \dots, b_K]^T$$
+
+Multiplying the weight matrix $W$ by our feature vector $\overrightarrow{x}$ ($n \times 1$) and adding the bias vector $\overrightarrow{b}$ yields a $K \times 1$ vector of raw scores $\overrightarrow{z}$:
+$$\overrightarrow{z} = W \overrightarrow{x} + \overrightarrow{b}$$
+
+We then apply the softmax function element-wise to the vector $\overrightarrow{z}$ to obtain our final vector of output probabilities $\hat{\overrightarrow{y}}$:
+$$\hat{\overrightarrow{y}} = \text{softmax}(W \overrightarrow{x} + \overrightarrow{b})$$
+
+#### 2.4.4. Weight Matrix as Class Prototypes
+An elegant and highly intuitive way to interpret the weight matrix $W$ is to view each row vector $\overrightarrow{w}_k$ as a **class prototype** or a template for class $k$.
+Because the dot product between two vectors measures their directional alignment and magnitude, the product $\overrightarrow{w}_k \cdot \overrightarrow{x}$ functions as a **similarity function**. Therefore, multiclass logistic regression is essentially:
+1. Learning a high-dimensional prototype vector $\overrightarrow{w}_k$ for each of the $K$ classes during training.
+2. Comparing an incoming feature vector $\overrightarrow{x}$ against all $K$ prototype vectors via dot products.
+3. Assigning the highest probability to the class whose prototype is most similar to the input vector $\overrightarrow{x}$.
+
+### Professor's Pedagogical Sidebar: Normalization vs. Exponentiation (Why Softmax?)
+You might wonder: *If we just want the numbers to add up to $1$, why can't we simply take the raw scores, add them up, and divide each score by the sum?* E.g., if we have raw scores $[2, 3, 5]$, they sum to $10$, so why not assign probabilities $[0.2, 0.3, 0.5]$?
+
+There are two critical reasons why we must use exponentiation (as in $e^{z_i}$):
+1. **Handling Negative Scores:** Our raw scores $z_i$ can lie anywhere on the real number line, meaning some scores can be negative (e.g., $[-2, 1, 3]$). If we simply added them up, the sum would be $2$. If we divided by the sum, we would get a negative probability for the first class ($-1.0$), which is mathematically invalid! Exponentiation guarantees that for any real number $z_i$, the value $e^{z_i}$ is strictly positive ($e^{z_i} > 0$), preventing negative probabilities.
+2. **Magnifying Contrast (The "Soft-Max" effect):** The exponential function grows very rapidly. It "squashes" smaller values and heavily amplifies the largest value. For example, if we have raw logits $z = [0.6, 1.1, -1.5, 1.2, 3.2, -1.1]$, and we compute their softmax:
+   * $e^{0.6} \approx 1.82$
+   * $e^{1.1} \approx 3.00$
+   * $e^{-1.5} \approx 0.22$
+   * $e^{1.2} \approx 3.32$
+   * $e^{3.2} \approx 24.53$
+   * $e^{-1.1} \approx 0.33$
+
+   The sum is $\approx 33.22$. The resulting probabilities are:
+   $$\text{softmax}(z) \approx [0.05, 0.09, 0.01, 0.10, 0.74, 0.01]$$
+
+   Notice how the value $3.2$ is only about three times larger than $1.1$ in raw terms, but its softmax probability ($0.74$) is **more than eight times larger** than that of $1.1$ ($0.09$)! This exponential stretching creates a "soft" version of a maximum operator—giving a clear, decisive winner while keeping the entire distribution differentiable.
