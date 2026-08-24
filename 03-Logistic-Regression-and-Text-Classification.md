@@ -194,14 +194,28 @@ The sigmoid function has several elegant mathematical properties that make it id
 
 #### 2.3.2. Mapping Raw Scores to Probabilities
 Under this probabilistic scheme, our model's predictions are formulated as:
+
 $$\hat{y} = P(y = 1 \mid \overrightarrow{x}) = \sigma(\overrightarrow{w}^T \overrightarrow{x} + b)$$
+
 $$P(y = 0 \mid \overrightarrow{x}) = 1 - \sigma(\overrightarrow{w}^T \overrightarrow{x} + b)$$
 
 To convert these "soft" probabilities into a final "hard" binary decision, the model compares the probability $\hat{y}$ to a **decision boundary**. The standard decision boundary is set at $0.5$:
-$$\text{decision}(\overrightarrow{x}) = \begin{cases} 1 & \text{if } P(y = 1 \mid \overrightarrow{x}) > 0.5 \\ 0 & \text{otherwise} \end{cases}$$
+
+$$\text{decision}(\overrightarrow{x}) = \begin{cases} 
+                                           1 & \text{if } P(y = 1 \mid \overrightarrow{x}) > 0.5 \\
+                                           \\
+                                           0 & \text{otherwise} 
+                                        \end{cases}
+$$
 
 Geometrically, since $\sigma(z) > 0.5$ when $z > 0$, this decision boundary corresponds to checking whether the raw score $z$ is positive:
-$$\text{decision}(\overrightarrow{x}) = \begin{cases} 1 & \text{if } \overrightarrow{w}^T \overrightarrow{x} + b > 0 \\ 0 & \text{otherwise} \end{cases}$$
+
+$$\text{decision}(\overrightarrow{x}) = \begin{cases} 
+                                          1 & \text{if } \overrightarrow{w}^T \overrightarrow{x} + b > 0 \\
+                                          \\ 
+                                          0 & \text{otherwise} 
+                                        \end{cases}
+$$
 
 #### 2.3.3. Scoring Graph: Visualizing as a Computation Graph
 We can visualize this mathematical pipeline as a **computation graph**, a structural framework that is fundamental to understanding neural networks. In this graph:
@@ -230,22 +244,37 @@ In many real-world applications, we must classify text into one of $K$ mutually 
 * **Part-of-Speech Tagging:** Assigning a word to one of 30+ parts of speech.
 * **Language Models:** Predicting the next word out of a vocabulary of $|V|$ possible words ($|V|$-way classification).
 
-This "one-of-$K$" classification is distinct from **multi-label classification**, where a single text can simultaneously belong to multiple classes (e.g., a news article about Disney belonging to Sports, Business, and Entertainment simultaneously). Under one-of-$K$ classification, the true label is represented as a **one-hot vector** $\overrightarrow{y}$ of length $K$, where the correct class $c$ has $y_c = 1$ and all other entries are $0$:
+This "one-of- $K$" classification is distinct from **multi-label classification**, where a single text can simultaneously belong to multiple classes (e.g., a news article about Disney belonging to Sports, Business, and Entertainment simultaneously). Under one-of- $K$ classification, the true label is represented as a **one-hot vector** $\overrightarrow{y}$ of length $K$, where the correct class $c$ has $y_c = 1$ and all other entries are $0$:
+
 $$\overrightarrow{y} = [0, \dots, 0, 1, 0, \dots, 0]^T$$
 
 #### 2.4.2. Softmax Formula and Normalization
 To handle $K$ classes, the easiest way to think about the model is as a series of $K$ separate binary classifiers. Each class $k$ has its own set of parameters (weight vector $\overrightarrow{w}_k$ and bias $b_k$), which produces a separate raw score $z_k$:
+
 $$z_k = \overrightarrow{w}_k^T \overrightarrow{x} + b_k$$
 
 To transform these $K$ independent raw scores into a valid probability distribution where each probability lies in the range $[0, 1]$ and their sum across all classes is exactly $1$, we use the **softmax function**:
-$$\hat{y}_k = P(y_k = 1 \mid \overrightarrow{x}) = \text{softmax}(z_k) = \dfrac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$$
 
-The denominator $\sum_{j=1}^K e^{z_j}$ sums the exponentiated scores of all classes, acting as a normalizer to ensure that the final scores represent a mathematically valid probability distribution.
+$$\hat{y}_k = P(y_k = 1 \mid \overrightarrow{x}) = \text{softmax}(z_k) = \dfrac{e^{z_k}}{\sum\limits_{j=1}^K e^{z_j}}$$
+
+The denominator $\sum\limits_{j=1}^K e^{z_j}$ sums the exponentiated scores of all classes, acting as a normalizer to ensure that the final scores represent a mathematically valid probability distribution.
 
 #### 2.4.3. Softmax in Matrix Form
 We can vectorize this multi-class scoring and activation process using matrices. 
 We organize the weights of all $K$ classes into a single **weight matrix** $W$ of shape $K \times n$, where each row $k$ contains the weight vector $\overrightarrow{w}_k$ for class $k$:
-$$W = \begin{bmatrix} \text{---} & \overrightarrow{w}_1^T & \text{---} \\ \text{---} & \overrightarrow{w}_2^T & \text{---} \\ & \vdots & \\ \text{---} & \overrightarrow{w}_K^T & \text{---} \end{bmatrix}$$
+
+$$
+W = \begin{bmatrix} \text{---} & \overrightarrow{w}_1^T & \text{---} \\ \text{---} & \overrightarrow{w}_2^T & \text{---} \\ & \vdots & \\ \text{---} & \overrightarrow{w}_K^T & \text{---} \end{bmatrix}
+$$
+
+$$
+W = \begin{bmatrix} 
+      \text{---} & \overrightarrow{w}_1^T & \text{---} \\
+      \text{---} & \overrightarrow{w}_2^T & \text{---} \\
+                 & \vdots & \\
+      \text{---} & \overrightarrow{w}_K^T & \text{---} 
+    \end{bmatrix}
+$$
 
 We also organize the class-wise biases into a **bias vector** $\overrightarrow{b}$ of size $K \times 1$:
 $$\overrightarrow{b} = [b_1, b_2, \dots, b_K]^T$$
