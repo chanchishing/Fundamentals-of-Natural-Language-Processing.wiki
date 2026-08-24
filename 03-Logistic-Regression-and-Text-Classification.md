@@ -415,28 +415,71 @@ $$
 
 Thus, we have mathematically proven that the logistic sigmoid function $\sigma(z) = \dfrac{1}{1 + e^{-z}}$ is not an arbitrary squashing curve. It is the unique, mathematically required function that maps a linear score $z$ back to a probability, when $z$ is interpreted as a log odds ratio.
 
-#### 3.2.2. Multiclass Extension: Softmax from Log Odds
-We can generalize this derivation to multiclass classification where we have $K$ classes. In a multiclass setting, instead of comparing a single positive class against a negative class, we define our log odds by choosing one class (conventionally the final class, class $K$) as our reference baseline. 
+#### 3.2.2. Multiclass Extension: From Log Odds to Softmax
 
-Let $z_k$ be the raw score (logit) representing the log odds of class $k$ relative to our reference class $K$:
+In a binary classification setting, the log-odds (logit) comparing the positive class ($y=1$) to the negative class ($y=0$) is defined using the simple complement of the positive class probability in the denominator:
 
-$$z_k = \ln\left(\dfrac{P(y = k \mid \overrightarrow{x})}{P(y = K \mid \overrightarrow{x})}\right)$$
+$$\ln\left(\frac{P(y=1 \mid \overrightarrow{x})}{1 - P(y=1 \mid \overrightarrow{x})}\right) = \ln\left(\frac{P(y=1 \mid \overrightarrow{x})}{P(y=0 \mid \overrightarrow{x})}\right) = \overrightarrow{w}^T \overrightarrow{x} + b$$
 
-For the reference class itself, the log odds compared to itself is naturally zero:
-$$z_K = \ln\left(\dfrac{P(y = K \mid \overrightarrow{x})}{P(y = K \mid \overrightarrow{x})}\right) = \ln(1) = 0$$
+However, when generalizing to a multiclass setting with $K$ classes ($K \ge 3$), using the binary "one-versus-rest" approach—where the denominator of the odds is $1 - P(y=k \mid \overrightarrow{x})$—introduces significant cognitive and computational limitations. 
 
-Using this framework, we can derive the Softmax function by applying the same algebraic principles of exponentiation and normalization:
+#### Why We Choose a Baseline Reference Class $K$ Instead of $1 - P(y=k)$
 
-$$
-\begin{alignat*}{4}
-&& \dfrac{P(y = k \mid \overrightarrow{x})}{P(y = K \mid \overrightarrow{x})} &= e^{z_k} && \text{Exponentiate both sides of our multiclass log odds definition} \\
-&& P(y = k \mid \overrightarrow{x}) &= P(y = K \mid \overrightarrow{x}) e^{z_k} \quad && \text{Multiply both sides by the reference probability } P(y = K \mid \overrightarrow{x}) \\
-&& \sum_{j=1}^K P(y = j \mid \overrightarrow{x}) &= 1 && \text{Apply the axiom of total probability (all probabilities must sum to 1)} \\
-&& \sum_{j=1}^K \left( P(y = K \mid \overrightarrow{x}) e^{z_j} \right) &= 1 && \text{Substitute our relation for each class } j \text{ into the sum} \\
-&& P(y = K \mid \overrightarrow{x}) \sum_{j=1}^K e^{z_j} &= 1 && \text{Factor out the constant term } P(y = K \mid \overrightarrow{x}) \text{ from the summation} \\
-&& P(y = K \mid \overrightarrow{x}) &= \dfrac{1}{\sum_{j=1}^K e^{z_j}} && \text{Divide both sides by the sum to isolate our reference class probability} \\
-&& P(y = k \mid \overrightarrow{x}) &= \dfrac{e^{z_k}}{\sum_{j=1}^K e^{z_j}} && \text{Substitute } P(y = K \mid \overrightarrow{x}) \text{ back into the expression for class } k \text{} \\
-\end{alignat*}
-$$
+In multiclass classification, the probability of the complement of class $k$ is a summation over all other classes:
 
-This completed derivation reveals that the **Softmax function** is the direct multiclass generalization of the binary sigmoid. By treating our raw class scores $\overrightarrow{z}$ as relative log odds, exponentiation and normalization emerge as the mathematically required steps to compute a globally consistent, valid probability distribution over $K$ classes.
+$$1 - P(y=k \mid \overrightarrow{x}) = \sum_{j \neq k} P(y=j \mid \overrightarrow{x})$$
+
+If we attempt to model the odds of class $k$ against its complement using a single linear function, we write:
+
+$$\ln\left(\frac{P(y=k \mid \overrightarrow{x})}{1 - P(y=k \mid \overrightarrow{x})}\right) = \ln\left(\frac{P(y=k \mid \overrightarrow{x})}{\sum_{j \neq k} P(y=j \mid \overrightarrow{x})}\right) = \overrightarrow{w}_k^T \overrightarrow{x} + b_k$$
+
+This formulation forces the model to learn a single weight vector $\overrightarrow{w}_k$ that distinguishes class $k$ from a highly heterogeneous mixture of all other $K-1$ classes. 
+
+For example, in a 3-way email classification task with classes $Y = \{\text{Urgent}, \text{Normal}, \text{Spam}\}$, calculating the odds of an email being **Urgent** versus its complement yields:
+
+$$\text{Odds}(\text{Urgent}) = \frac{P(\text{Urgent} \mid \overrightarrow{x})}{P(\text{Normal} \mid \overrightarrow{x}) + P(\text{Spam} \mid \overrightarrow{x})}$$
+
+Because **Normal** and **Spam** emails are characterized by completely different linguistic features, combining them into a single "non-Urgent" category in the denominator makes it exceptionally difficult for a linear scoring function to discover stable, interpretable weights. 
+
+To preserve clean, linear comparisons, multinomial logistic regression selects one designated class to act as a constant baseline or **reference class** (typically designated as the last class, $K$). Instead of comparing each class against "everything else," we model the **relative odds** of each class $k$ directly against our baseline anchor class $K$:
+
+$$\text{Relative Odds}_k = \frac{P(y=k \mid \overrightarrow{x})}{P(y=K \mid \overrightarrow{x})}$$
+
+By comparing every class directly to a single, static reference class $K$, the denominator remains a single class probability, ensuring that we only perform pairwise, clean comparisons (e.g., "Urgent vs. Spam" and "Normal vs. Spam").
+
+#### Derivation of the Softmax Function from Relative Log Odds
+
+Let the relative log-odds (logits) for each class $k \in \{1, 2, \dots, K-1\}$ with respect to the reference class $K$ be modeled as a linear score $z_k = \overrightarrow{w}_k^T \overrightarrow{x} + b_k$:
+
+$$\ln\left(\frac{P(y=k \mid \overrightarrow{x})}{P(y=K \mid \overrightarrow{x})}\right) = z_k$$
+
+By definition, for the reference class $K$ itself, its relative log-odds with respect to itself is $\ln(1) = 0$, meaning its score is static at $z_K = 0$ (and thus $e^{z_K} = e^0 = 1$). 
+
+We can now derive the probability of any individual class $k$ using three algebraic steps:
+
+**Step 1: Exponentiate the relative log-odds to isolate individual class probabilities in terms of the baseline probability $P(y=K \mid \overrightarrow{x})$**
+
+$$\begin{alignat*}{4}
+&& \ln\left(\frac{P(y=k \mid \overrightarrow{x})}{P(y=K \mid \overrightarrow{x})}\right) &= z_k && \text{Recall relative log-odds definition} \\
+&& \frac{P(y=k \mid \overrightarrow{x})}{P(y=K \mid \overrightarrow{x})} &= e^{z_k} && \text{Exponentiate both sides of the equation} \\
+&& P(y=k \mid \overrightarrow{x}) &= P(y=K \mid \overrightarrow{x}) \cdot e^{z_k} \quad && \text{Multiply both sides by } P(y=K \mid \overrightarrow{x}) \\
+\end{alignat*}$$
+
+**Step 2: Apply the probability normalization axiom (the sum of all class probabilities must equal 1) to solve for the baseline probability**
+
+$$\begin{alignat*}{4}
+&& \sum_{j=1}^K P(y=j \mid \overrightarrow{x}) &= 1 && \text{Probability axiom: all outcomes sum to } 1 \\
+&& \sum_{j=1}^K \left( P(y=K \mid \overrightarrow{x}) \cdot e^{z_j} \right) &= 1 && \text{Substitute step 1 expression for each class } j \\
+&& P(y=K \mid \overrightarrow{x}) \sum_{j=1}^K e^{z_j} &= 1 && \text{Factor out constant term } P(y=K \mid \overrightarrow{x}) \\
+&& P(y=K \mid \overrightarrow{x}) &= \frac{1}{\sum_{j=1}^K e^{z_j}} \quad && \text{Divide to isolate the reference class probability} \\
+\end{alignat*}$$
+
+**Step 3: Substitute the baseline probability back into our isolated expression for class $k$ to yield the Softmax formula**
+
+$$\begin{alignat*}{4}
+&& P(y=k \mid \overrightarrow{x}) &= P(y=K \mid \overrightarrow{x}) \cdot e^{z_k} && \text{Recall the expression from step 1} \\
+&& &= \left( \frac{1}{\sum_{j=1}^K e^{z_j}} \right) \cdot e^{z_k} \quad && \text{Substitute step 2 result for } P(y=K \mid \overrightarrow{x}) \\
+&& &= \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}} && \text{Simplify to obtain the exact Softmax function!} \\
+\end{alignat*}$$
+
+This proof demonstrates that choosing a single reference class $K$ to act as our baseline denominator allows us to preserve independent linear models for each class log-odds, which naturally and mathematically scales into the globally normalized **Softmax function**.
