@@ -277,12 +277,15 @@ W = \begin{bmatrix}
 $$
 
 We also organize the class-wise biases into a **bias vector** $\overrightarrow{b}$ of size $K \times 1$:
+
 $$\overrightarrow{b} = [b_1, b_2, \dots, b_K]^T$$
 
 Multiplying the weight matrix $W$ by our feature vector $\overrightarrow{x}$ ($n \times 1$) and adding the bias vector $\overrightarrow{b}$ yields a $K \times 1$ vector of raw scores $\overrightarrow{z}$:
+
 $$\overrightarrow{z} = W \overrightarrow{x} + \overrightarrow{b}$$
 
 We then apply the softmax function element-wise to the vector $\overrightarrow{z}$ to obtain our final vector of output probabilities $\hat{\overrightarrow{y}}$:
+
 $$\hat{\overrightarrow{y}} = \text{softmax}(W \overrightarrow{x} + \overrightarrow{b})$$
 
 #### 2.4.4. Weight Matrix as Class Prototypes
@@ -293,7 +296,7 @@ Because the dot product between two vectors measures their directional alignment
 3. Assigning the highest probability to the class whose prototype is most similar to the input vector $\overrightarrow{x}$.
 
 ### Professor's Pedagogical Sidebar: Normalization vs. Exponentiation (Why Softmax?)
-You might wonder: *If we just want the numbers to add up to $1$, why can't we simply take the raw scores, add them up, and divide each score by the sum?* E.g., if we have raw scores $[2, 3, 5]$, they sum to $10$, so why not assign probabilities $[0.2, 0.3, 0.5]$?
+You might wonder: **If we just want the numbers to add up to $1$, why can't we simply take the raw scores, add them up, and divide each score by the sum?** E.g., if we have raw scores $[2, 3, 5]$, they sum to $10$, so why not assign probabilities $[0.2, 0.3, 0.5]$?
 
 There are two critical reasons why we must use exponentiation (as in $e^{z_i}$):
 1. **Handling Negative Scores:** Our raw scores $z_i$ can lie anywhere on the real number line, meaning some scores can be negative (e.g., $[-2, 1, 3]$). If we simply added them up, the sum would be $2$. If we divided by the sum, we would get a negative probability for the first class ($-1.0$), which is mathematically invalid! Exponentiation guarantees that for any real number $z_i$, the value $e^{z_i}$ is strictly positive ($e^{z_i} > 0$), preventing negative probabilities.
