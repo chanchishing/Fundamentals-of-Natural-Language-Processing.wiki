@@ -115,7 +115,7 @@ For a binary classifier, the model associates a real-valued weight $w_i$ with ea
 * **The Bias Term ($b$):** The bias (or intercept) is a real-valued scalar added to the weighted sum. Geometrically, the weights determine the slope of the decision boundary, while the bias determines where the boundary lies relative to the origin.
 
 The raw model score $z$ is computed as the algebraic sum of the weighted features plus the bias term:
-$$z = \left(\sum_{i=1}^n w_i x_i\right) + b$$
+$$z = \left(\sum\limits_{i=1}^n w_i x_i\right) + b$$
 
 This score $z$ represents the model's net evidence or "assessment" of how well the text fits the positive class. Since weights, features, and bias can be any real numbers, the raw score $z$ can lie anywhere from negative infinity to positive infinity on the real number line:
 $$z \in (-\infty, \infty)$$
@@ -123,50 +123,74 @@ $$z \in (-\infty, \infty)$$
 #### 2.2.2. Vectorized Notation for Scores: Dot Products and Matrix Operations
 To eliminate mathematical clutter and leverage modern parallel processing hardware, we vectorize this scoring function. 
 Let us define the weight vector $\overrightarrow{w}$ and the feature vector $\overrightarrow{x}$ as column vectors of size $n \times 1$:
-$$\overrightarrow{w} = \begin{bmatrix} w_1 \\ w_2 \\ \vdots \\ w_n \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_1 \\ x_2 \\ \vdots \\ x_n \end{bmatrix}$$
+
+$$
+\overrightarrow{w} = \begin{bmatrix} 
+                        w_1 \\ 
+                        w_2 \\
+                        \vdots \\
+                        w_n 
+                      \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix}
+                                                                  x_1 \\
+                                                                  x_2 \\
+                                                                  \vdots \\
+                                                                  x_n
+                                                                 \end{bmatrix}
+$$
 
 Using the **dot product** notation, we can write the score $z$ as:
+
 $$z = \overrightarrow{w} \cdot \overrightarrow{x} + b$$
 
 Using matrix multiplication, we transpose the column vector $\overrightarrow{w}$ into a row vector $\overrightarrow{w}^T$ of size $1 \times n$. The score is then computed as the matrix product of the transposed weight vector and the feature vector plus the bias:
+
 $$z = \overrightarrow{w}^T \overrightarrow{x} + b$$
 
 We can make this notation even more compact by incorporating the bias term $b$ directly into our vectors. We define a dummy feature $x_0 = 1$ and set the corresponding weight $w_0 = b$. This yields our final compact scoring notation:
-$$\overrightarrow{w} = \begin{bmatrix} w_0 \\ w_1 \\ \vdots \\ w_n \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_0 \\ x_1 \\ \vdots \\ x_n \end{bmatrix}$$
+
+
+$$
+\overrightarrow{w} = \begin{bmatrix} 
+                        w_0 \\
+                        w_1 \\ 
+                        w_2 \\
+                        \vdots \\
+                        w_n 
+                      \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix}
+                                                                  x_0 \\
+                                                                  x_1 \\
+                                                                  x_2 \\
+                                                                  \vdots \\
+                                                                  x_n
+                                                                 \end{bmatrix}
+$$
+
+
 $$z = \overrightarrow{w}^T \overrightarrow{x}$$
-
-### Professor's Pedagogical Sidebar: Dot Products and Vector Transposition
-For an AP-math student, let's break down why we write $z = \overrightarrow{w}^T \overrightarrow{x} + b$.
-
-A **vector** is simply a list of numbers. In standard linear algebra, we represent vectors as columns (vertical lists). If we have a weight vector $\overrightarrow{w}$ and a feature vector $\overrightarrow{x}$:
-$$\overrightarrow{w} = \begin{bmatrix} w_1 \\ w_2 \end{bmatrix}, \quad \overrightarrow{x} = \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}$$
-
-We cannot directly multiply two column vectors because their dimensions do not align for matrix multiplication (you cannot multiply a $2 \times 1$ matrix by another $2 \times 1$ matrix). To multiply them, we **transpose** the weight vector. Transposition flips a column vector into a horizontal row vector:
-$$\overrightarrow{w}^T = \begin{bmatrix} w_1 & w_2 \end{bmatrix}$$
-
-Now, we can multiply the row vector ($1 \times 2$) by the column vector ($2 \times 1$). The matrix multiplication rule says we multiply corresponding elements and add them together:
-$$\overrightarrow{w}^T \overrightarrow{x} = \begin{bmatrix} w_1 & w_2 \end{bmatrix} \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = w_1 x_1 + w_2 x_2$$
-
-This is mathematically identical to the **dot product** ($\overrightarrow{w} \cdot \overrightarrow{x}$) and yields a single scalar number. It is a highly clean and efficient way to write weighted sums!
 
 ### 2.3. The Sigmoid Function (Binary Classification)
 
 #### 2.3.1. Mathematical Formulation and Sigmoid Properties
 The raw score $z \in (-\infty, \infty)$ is not a valid probability. To map this score into a valid probability range of $(0, 1)$, logistic regression passes $z$ through the **logistic sigmoid function**, denoted by $\sigma(z)$:
-$$\sigma(z) = \frac{1}{1 + e^{-z}}$$
+$$\sigma(z) = \dfrac{1}{1 + e^{-z}}$$
 
 The sigmoid function has several elegant mathematical properties that make it ideal for probabilistic classification:
 1. **Asymptotic Limits:**
    * As $z \to \infty$, the term $e^{-z} \to 0$, so the fraction $\sigma(z) \to 1$.
    * As $z \to -\infty$, the term $e^{-z} \to \infty$, making the denominator infinitely large, so $\sigma(z) \to 0$.
 2. **Symmetry around Zero:** A raw score of $z = 0$ yields a probability of exactly $0.5$:
-   $$\sigma(0) = \frac{1}{1 + e^{0}} = \frac{1}{2} = 0.5$$
+
+   $$\sigma(0) = \dfrac{1}{1 + e^{0}} = \dfrac{1}{2} = 0.5$$
+
    In binary classification, a probability of $0.5$ represents maximal uncertainty (50/50 split between positive and negative classes).
 3. **Complementary Symmetry:** The sigmoid function satisfies the property:
+
    $$1 - \sigma(z) = \sigma(-z)$$
+
    This means we only need to compute the probability of the positive class $\hat{y} = P(y = 1 \mid \overrightarrow{x}) = \sigma(z)$. The probability of the negative class is implicitly $P(y = 0 \mid \overrightarrow{x}) = 1 - \sigma(z) = \sigma(-z)$.
 4. **Differentiability:** The function is smooth and differentiable everywhere, with a simple derivative that is crucial for gradient-based learning:
-   $$\frac{d\sigma(z)}{dz} = \sigma(z)(1 - \sigma(z))$$
+
+   $$\dfrac{d\sigma(z)}{dz} = \sigma(z)(1 - \sigma(z))$$
 
 #### 2.3.2. Mapping Raw Scores to Probabilities
 Under this probabilistic scheme, our model's predictions are formulated as:
@@ -214,7 +238,7 @@ To handle $K$ classes, the easiest way to think about the model is as a series o
 $$z_k = \overrightarrow{w}_k^T \overrightarrow{x} + b_k$$
 
 To transform these $K$ independent raw scores into a valid probability distribution where each probability lies in the range $[0, 1]$ and their sum across all classes is exactly $1$, we use the **softmax function**:
-$$\hat{y}_k = P(y_k = 1 \mid \overrightarrow{x}) = \text{softmax}(z_k) = \frac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$$
+$$\hat{y}_k = P(y_k = 1 \mid \overrightarrow{x}) = \text{softmax}(z_k) = \dfrac{e^{z_k}}{\sum_{j=1}^K e^{z_j}}$$
 
 The denominator $\sum_{j=1}^K e^{z_j}$ sums the exponentiated scores of all classes, acting as a normalizer to ensure that the final scores represent a mathematically valid probability distribution.
 
