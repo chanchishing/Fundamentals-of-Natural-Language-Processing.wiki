@@ -75,5 +75,5 @@ This probabilistic approach offers two major advantages:
 
 To make a final hard classification, the system employs the **argmax strategy**. This decision rule simply selects the class $c$ that is assigned the highest conditional probability:
 
-$$\hat{y} = \underset{c \in C}{\text{argmax}} P(c \mid T)$$
+$$\hat{y} = \underset{c \in C}{\text{argmax }} P(c \mid T)$$
 
