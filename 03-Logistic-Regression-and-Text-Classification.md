@@ -981,8 +981,11 @@ To evaluate multiclass systems, we compute a separate Precision, Recall, and $F_
 *   The **Denominator for Precision ($Precision_k$)** is the vertical sum of class $k$'s column.
 
 For our Neutral class ($\emptyset$):
+
 $$Recall_{\emptyset} = \dfrac{20}{5 + 10 + 20} = \dfrac{20}{35} \approx 57.1\%$$
+
 $$Precision_{\emptyset} = \dfrac{20}{30 + 10 + 20} = \dfrac{20}{60} \approx 33.3\%$$
+
 $$F_{1, \emptyset} = \dfrac{2 \cdot (0.333 \cdot 0.571)}{0.333 + 0.571} \approx 42.1\%$$
 
 #### 6.2.3. Averaging Methods: Macro, Weighted Macro, and Micro F1
@@ -991,12 +994,16 @@ To summarize performance across all $K$ classes into a single score, we have thr
 
 ##### 1. Macro-averaging
 In **macro-averaging**, we compute the $F_1$-score for each class independently and then calculate their simple arithmetic mean:
+
 $$Macro\ F_1 = \dfrac{\sum_{k=1}^K F_{1, k}}{K}$$
+
 *   *Property:* Macro-averaging treats all classes equally, regardless of how frequent they are in the dataset. It is highly sensitive to poor performance on small, rare classes (like our Neutral class, which drags the overall Macro $F_1$ down).
 
 ##### 2. Weighted Macro-averaging
 In **weighted macro-averaging**, we weight each class's $F_1$-score by its prevalence (the proportion of actual observations belonging to that class in the test set):
+
 $$Weighted\ Macro\ F_1 = \sum_{k=1}^K \left( \dfrac{N_k}{N_{total}} \cdot F_{1, k} \right)$$
+
 *   *Property:* This metric prevents rare classes from disproportionately dominating the final score, providing a more representative picture of expected performance on a random real-world observation.
 
 ##### 3. Micro-averaging
