@@ -380,8 +380,6 @@ When we plug in $P = 0.95$ versus $P = 0.05$, the log of the odds ratio simply s
 
 This is why the log odds is perfectly symmetric around $0$. It transforms multiplicative fractions into equal-distance additive steps, allowing our simple linear model to use standard weights to add and subtract evidence.
 
----
-
 ### 3.2. Mathematical Derivation: From Logits back to Probabilities
 Now that we have established that our raw score $z$ is the log odds (the logit) of the positive class, we need to show how to invert this relationship to recover the original probability $P$. 
 
@@ -830,4 +828,191 @@ In practice, because mini-batch training is stochastic and noisy, our actual dev
 2.  **The Patience Counter:** We keep a counter during training. Every time we evaluate on the dev set and find that our loss has not improved compared to our best-recorded dev loss, we increment the counter. If we see an improvement before our patience runs out, we reset the counter to zero and continue. If the counter reaches our patience limit, we immediately halt training.
 3.  **Checkpoints and Rollback:** At the moment our patience runs out and training halts, the model's current weights are already overfit and degraded compared to several epochs prior. To solve this, we save our best parameters to disk periodically during training whenever we achieve a new lowest validation loss. This saved file is called a **checkpoint**. Once training is terminated, we perform a **rollback**, restoring our model parameters to the last saved checkpoint to serve as our final, highly optimized model.
 
-***
+## 6. Classifier Evaluation
+
+### 6.1. Binary Classification Evaluation
+
+#### 6.1.1. The 2x2 Contingency Table (Confusion Matrix)
+Once we have trained our classifier, we must evaluate its performance on a held-out test set. While training focuses on minimizing a continuous, differentiable loss function (like Cross-Entropy), real-world deployment requires us to evaluate discrete classifications. For a binary classifier, the system assigns each test observation to either the positive class ($1$) or the negative class ($0$). 
+
+By comparing the model's discrete predictions against the hand-annotated human **gold standard labels** (which we treat as ground truth), we can categorize every test prediction into one of four distinct outcomes:
+1.  **True Positives ($TP$):** The observation is actually positive in the gold standard, and the classifier correctly predicted it as positive.
+2.  **False Positives ($FP$ / Type I Error):** The observation is actually negative in the gold standard, but the classifier incorrectly predicted it as positive.
+3.  **False Negatives ($FN$ / Type II Error):** The observation is actually positive in the gold standard, but the classifier incorrectly predicted it as negative.
+4.  **True Negatives ($TN$):** The observation is actually negative in the gold standard, and the classifier correctly predicted it as negative.
+
+We arrange these four outcomes into a $2 \times 2$ grid known as a **contingency table** (or **confusion matrix**). In our standard NLP layout, the rows correspond to the ground truth gold labels, and the columns correspond to the system's predictions.
+
+| | Predicted Positive ($PP$) | Predicted Negative ($PN$) |
+|:---|:---:|:---:|
+| **Actual Positive ($P$)** | True Positive ($TP$) | False Negative ($FN$) |
+| **Actual Negative ($N$)** | False Positive ($FP$) | True Negative ($TN$) |
+
+*Note:* The main diagonal running from the top-left to the bottom-right ($TP \to TN$) represents all correctly classified instances, where the system's prediction matches the ground truth. The off-diagonal cells ($FP$ and $FN$) represent our model's errors.
+
+#### 6.1.2. The Vertical vs. Horizontal Sum Contrast (Denominators of Metrics)
+To deeply understand how evaluation metrics behave, we can analyze the contingency table geometrically. The core metrics of classifier evaluation are derived by selecting one of the cells (e.g., $TP$ or $TN$) and dividing it by either the **horizontal sum** of its row or the **vertical sum** of its column. 
+
+This distinction between horizontal and vertical denominators represents a fundamental conceptual contrast between a classifier's **rate of detection** and its **predictive reliability**.
+
+```
+                     System Predictions
+                 Predicted (+)     Predicted (-)
+               +---------------+---------------+
+    Actual (+) |      TP       |      FN       | ===> Horizontal Sum: P = TP + FN (Rates)
+               +---------------+---------------+
+    Actual (-) |      FP       |      TN       | ===> Horizontal Sum: N = FP + TN (Rates)
+               +---------------+---------------+
+                 Vertical Sum:   Vertical Sum:
+                 PP = TP + FP    PN = FN + TN
+                 (Predictive)    (Predictive)
+```
+
+##### 1. Horizontal Sum Denominators: Row-Based Metrics (Rates)
+When we use the horizontal sum of a row as our denominator, we are normalizing our metric by the **actual ground truth population**. Because the ground truth labels are fixed by the dataset, these denominators are constant and completely independent of our classifier's behavior.
+*   **Recall / Sensitivity / True Positive Rate ($TPR$):** 
+    This metric divides the $TP$ cell by the horizontal sum of the actual positive row ($P = TP + FN$).
+    $$Recall = \dfrac{TP}{TP + FN} = \dfrac{TP}{P}$$
+    *Linguistic Intuition:* Recall answers the question: *"Of all the actual positive documents in the real world (e.g., all actual spam emails), what proportion did our classifier successfully find?"*
+*   **Specificity / True Negative Rate ($TNR$):** 
+    This metric divides the $TN$ cell by the horizontal sum of the actual negative row ($N = FP + TN$).
+    $$Specificity = \dfrac{TN}{FP + TN} = \dfrac{TN}{N}$$
+    *Linguistic Intuition:* Specificity answers the question: *"Of all the actual negative documents in the real world (e.g., all legitimate emails), what proportion did our classifier successfully filter out?"*
+
+##### 2. Vertical Sum Denominators: Column-Based Metrics (Predictive Values)
+When we use the vertical sum of a column as our denominator, we normalize our metric by the **total number of predictions made by the classifier**. Because the classifier can make as many positive or negative predictions as its parameters dictate, these denominators are dynamic and change with the classifier's behavior.
+*   **Precision / Positive Predictive Value ($PPV$):** 
+    This metric divides the $TP$ cell by the vertical sum of the predicted positive column ($PP = TP + FP$).
+    $$Precision = \dfrac{TP}{TP + FP} = \dfrac{TP}{PP}$$
+    *Linguistic Intuition:* Precision answers the question: *"Of all the items that our model labeled as positive, how much confidence should we have that they are actually positive?"*
+*   **Negative Predictive Value ($NPV$):** 
+    This metric divides the $TN$ cell by the vertical sum of the predicted negative column ($PN = FN + TN$).
+    $$NPV = \dfrac{TN}{FN + TN} = \dfrac{TN}{PN}$$
+    *Linguistic Intuition:* NPV answers the question: *"Of all the items that our model labeled as negative, how much confidence should we have that they are actually negative?"*
+
+##### 3. The Grid Isolation Problem
+Notice that each of these four core metrics is completely isolated within its own row or column. For example:
+*   **Precision** and **Recall** only use the values in the first column and first row ($TP, FP, FN$). They are completely blind to the $TN$ cell.
+*   If our model is deployed on a system and we suddenly double the number of true negatives ($TN$) in our test set, our Precision, Recall, and $F_1$-scores will remain **exactly identical**, even though the system is processing twice as much negative data.
+
+This geometric isolation shows why we cannot rely on a single row- or column-based metric to evaluate a model's overall performance. We must look to summary measures that span the entire grid.
+
+#### 6.1.3. Standard Metrics: Accuracy, Precision, Recall, and the $F_1$-score
+
+##### 1. Accuracy
+Accuracy is the most intuitive overall summary measure, representing the proportion of all observations that were correctly classified:
+$$Accuracy = \dfrac{TP + TN}{TP + FP + TN + FN}$$
+*   **The Class Imbalance Trap:** 
+    While accuracy is useful for balanced datasets, it is highly deceptive when classes are imbalanced. Imagine a dataset of $1,000,000$ tweets where only $100$ discuss a target brand (a positive prevalence of $0.01\%$). A stupid classifier that labels every single tweet as negative would achieve a "fabulous" accuracy of $99.99\%$ ($999,900 / 1,000,000$), yet it fails to detect a single brand-relevant tweet ($Recall = 0$). 
+
+##### 2. Precision and Recall Trade-off
+Precision and recall are antagonistic metrics. If we want to achieve perfect recall ($100\%$), we can simply label every single observation as positive (analogous to a diagnostic test that tells every patient they are sick). While we find every true positive, our precision will plummet because we also generate a massive number of false positives. Conversely, if we want perfect precision, we can set our decision threshold extremely high, labeling an observation as positive only if the model is $99.9\%$ certain. While our false positives drop to zero, our recall will plummet because we miss many true positives where the model was slightly less confident.
+
+##### 3. The $F_1$-Measure
+To balance these two antagonistic forces, we use the **$F_1$-measure**, which is the **harmonic mean** of precision ($P$) and recall ($R$):
+
+$$
+\begin{alignat*}{4}
+&& F_1 &= \dfrac{2}{\dfrac{1}{P} + \dfrac{1}{R}} && \text{Definition of the harmonic mean of two variables } P \text{ and } R \\
+&& &= \dfrac{2}{\dfrac{R + P}{PR}} \quad && \text{Find a common denominator for the terms in the denominator} \\
+&& &= \dfrac{2PR}{P + R} && \text{Multiply by the reciprocal of the denominator fraction} \\
+\end{alignat*}
+$$
+
+#### Professor's Pedagogical Sidebar: Why Use the Harmonic Mean?
+Why do we use the harmonic mean instead of a simple arithmetic average? 
+Suppose our classifier has a Precision of $P = 1.0$ (perfect) and a Recall of $R = 0.0$ (it failed to find a single positive instance, like our "no-pie" classifier). 
+*   If we take the **arithmetic mean**, we get:
+    $$\text{Arithmetic Mean} = \dfrac{1.0 + 0.0}{2} = 0.50$$
+    This score of $50\%$ sounds like a mediocre, semi-functional system, which is highly misleading.
+*   If we take the **harmonic mean ($F_1$)**, we get:
+    $$F_1 = \dfrac{2 \cdot (1.0 \cdot 0.0)}{1.0 + 0.0} = 0.00$$
+    
+The harmonic mean is mathematically biased toward the **lower of the two values**, acting as a conservative safeguard. A system cannot cheat the $F_1$-score; to achieve a high $F_1$, a classifier must perform exceptionally well on **both** precision and recall.
+
+#### 6.1.4. Imbalance Alternatives: Balanced Accuracy and Matthews Correlation Coefficient (MCC)
+
+##### 1. Balanced Accuracy
+To evaluate models under heavy class imbalance without ignoring the negative class, we can use **Balanced Accuracy**, which is the simple average of the True Positive Rate ($Recall$) and the True Negative Rate ($Specificity$):
+$$Balanced\ Accuracy = \dfrac{Recall + Specificity}{2} = \dfrac{TPR + TNR}{2}$$
+If we apply this to our imbalanced "no-pie" brand detector (where $Recall = 0.0$ and $Specificity = 1.0$), our Balanced Accuracy is:
+$$Balanced\ Accuracy = \dfrac{0.0 + 1.0}{2} = 0.50$$
+This score of $50\%$ correctly reveals that our stupid classifier is performing no better than random guessing.
+
+##### 2. Matthews Correlation Coefficient (MCC)
+The most robust metric for highly imbalanced binary datasets is the **Matthews Correlation Coefficient (MCC)**. Unlike $F_1$, which completely ignores True Negatives, MCC integrates all four quadrants of the contingency table into a single correlation coefficient:
+$$MCC = \dfrac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP + FP)(TP + FN)(TN + FP)(TN + FN)}}$$
+*   **Interpretation:** MCC is the Pearson correlation between ground truth of classes and predicted classes. It ranges from $-1.0$ (perfect anti-correlation/always wrong) through $0.0$ (no correlation/equivalent to random guessing) to $+1.0$ (perfect correlation/always correct).
+*   **The Robustness of MCC:** To achieve a high MCC score (near $+1.0$), a classifier must perform exceptionally well across all four core quadrants: $TP, TN, FP$, and $FN$. It is widely considered the superior metric for text classification tasks where class sizes are highly unequal.
+
+
+#### Complete Contingency Table and Evaluation Metrics Map
+
+This table map the relationships between binary classification outcomes ($TP$, $FP$, $TN$, $FN$) and their respective performance metrics. It highlights how some metrics use horizontal sums (row-based rates) as constant denominators, while others use vertical sums (column-based predictions) as dynamic denominators.
+
+| Total Count / Distribution | Predicted Positive ($\text{PP}$) | Predicted Negative ($\text{PN}$) | Horizontal Rates (Row Denominators) | Multi-Grid Summary Metrics |
+| :--- | :--- | :--- | :--- | :--- |
+| **Actual Positive ($P$)** | **True Positive ($TP$)** <br><br> *Correct positive hit* | **False Negative ($FN$)** <br><br> *Type II Error (Miss)* | **True Positive Rate ($TPR$)** <br> *Recall or Sensitivity* <br><br> $$\text{TPR} = \dfrac{TP}{P}$$ | |
+| **Actual Negative ($N$)** | **False Positive ($FP$)** <br><br> *Type I Error (False Alarm)* | **True Negative ($TN$)** <br><br> *Correct negative rejection* | **True Negative Rate ($TNR$)** <br> *Specificity* <br><br> $$\text{TNR} = \dfrac{TN}{N}$$ | |
+| **Prevalence / Prior** <br><br> $$\text{Prevalence} = \dfrac{P}{C}$$ | **Positive Predictive Value ($PPV$)** <br> *Precision* <br><br> $$\text{PPV} = \dfrac{TP}{PP}$$ | **Negative Predictive Value ($NPV$)** <br><br> $$\text{NPV} = \dfrac{TN}{PN}$$ | **Accuracy** <br><br> $$\text{Accuracy} = \dfrac{TP + TN}{C}$$ | **$F_1$-Measure** <br><br> $$F_1 = \dfrac{2 \cdot PPV \cdot TPR}{PPV + TPR}$$ |
+| | | | **Balanced Accuracy** <br><br> $$\text{Balanced Acc} = \dfrac{TPR + TNR}{2}$$ | **Matthews Correlation Coefficient ($MCC$)** <br><br> $$\text{MCC} = \dfrac{TP \cdot TN - FP \cdot FN}{\sqrt{(TP+FP)(TP+FN)(TN+FP)(TN+FN)}}$$ |
+
+### 6.2. Multiclass Classification Evaluation
+
+#### 6.2.1. The $K \times K$ Confusion Matrix
+When our classification task involves $K$ classes (where $K > 2$), the $2 \times 2$ contingency table generalizes to a **$K \times K$ confusion matrix**. The rows index the actual ground truth classes, and the columns index the classes predicted by our system.
+
+For example, consider a 3-way sentiment classification task with the classes: **Positive ($+$)**, **Negative ($-$)**, and **Neutral ($\emptyset$)**:
+
+| | Predicted Positive ($+$) | Predicted Negative ($-$) | Predicted Neutral ($\emptyset$) | Horizontal Sum (Actual) |
+|:---|:---:|:---:|:---:|:---:|
+| **Actual Positive ($+$)** | **100** | 5 | 30 | **135** |
+| **Actual Negative ($-$)** | 10 | **80** | 10 | **100** |
+| **Actual Neutral ($\emptyset$)** | 5 | 10 | **20** | **35** |
+| **Vertical Sum (Predicted)**| **115** | **95** | **60** | **Total: 270** |
+
+*   **Diagonal Interpretation:** Just as in the binary case, the main diagonal ($100, 80, 20$) represents correct classifications. Our objective is to learn weights that concentrate as much data as possible onto this diagonal.
+*   **Error Analysis Tool:** The off-diagonal cells allow us to conduct valuable error analysis by revealing specific "confusions". For example, our model only confused Positive and Negative classes $15$ times ($5 + 10$), but it confused Neutral with Positive or Negative $55$ times ($30 + 10 + 5 + 10$). This immediately tells us that the dominant difficulty in our system is distinguishing neutral sentiment from extreme sentiments.
+
+#### 6.2.2. Class-Wise Metrics
+To evaluate multiclass systems, we compute a separate Precision, Recall, and $F_1$-score for **each class individually**. We do this by treating the target class as "positive" and all other classes combined as "negative".
+*   The **True Positive ($TP_k$)** for class $k$ is its diagonal cell.
+*   The **Denominator for Recall ($Recall_k$)** is the horizontal sum of class $k$'s row.
+*   The **Denominator for Precision ($Precision_k$)** is the vertical sum of class $k$'s column.
+
+For our Neutral class ($\emptyset$):
+$$Recall_{\emptyset} = \dfrac{20}{5 + 10 + 20} = \dfrac{20}{35} \approx 57.1\%$$
+$$Precision_{\emptyset} = \dfrac{20}{30 + 10 + 20} = \dfrac{20}{60} \approx 33.3\%$$
+$$F_{1, \emptyset} = \dfrac{2 \cdot (0.333 \cdot 0.571)}{0.333 + 0.571} \approx 42.1\%$$
+
+#### 6.2.3. Averaging Methods: Macro, Weighted Macro, and Micro F1
+
+To summarize performance across all $K$ classes into a single score, we have three different averaging strategies, each reflecting a different treatment of class imbalance:
+
+##### 1. Macro-averaging
+In **macro-averaging**, we compute the $F_1$-score for each class independently and then calculate their simple arithmetic mean:
+$$Macro\ F_1 = \dfrac{\sum_{k=1}^K F_{1, k}}{K}$$
+*   *Property:* Macro-averaging treats all classes equally, regardless of how frequent they are in the dataset. It is highly sensitive to poor performance on small, rare classes (like our Neutral class, which drags the overall Macro $F_1$ down).
+
+##### 2. Weighted Macro-averaging
+In **weighted macro-averaging**, we weight each class's $F_1$-score by its prevalence (the proportion of actual observations belonging to that class in the test set):
+$$Weighted\ Macro\ F_1 = \sum_{k=1}^K \left( \dfrac{N_k}{N_{total}} \cdot F_{1, k} \right)$$
+*   *Property:* This metric prevents rare classes from disproportionately dominating the final score, providing a more representative picture of expected performance on a random real-world observation.
+
+##### 3. Micro-averaging
+In **micro-averaging**, we pool the raw decision counts ($TP, FP, FN$) across all classes into a single global table, and then compute a single global precision and recall:
+*   *The Micro-Averaging Identity:* Because every off-diagonal error represents a false positive for one class and a false negative for another class, the total number of false positives across all classes must exactly equal the total number of false negatives. 
+*   Consequently, **Micro-Precision always equals Micro-Recall**, which in turn is mathematically identical to **overall system Accuracy**.
+*   *Best Practice:* Since Micro $F_1$ is simply another name for overall accuracy, it should always be reported and labeled directly as **Accuracy** to prevent confusion.
+
+
+
+### 6.3. Practical Considerations
+
+#### 6.3.1. Consensus on Splits and Shared Evaluation Scripts
+When comparing different NLP classification models, minor differences in experimental setup can lead to wildly different results. For example, if two research groups use different random seeds to split their dataset, or if they write their own custom code to compute precision (perhaps handling division-by-zero errors differently), their scores are no longer comparable.
+
+To establish scientifically valid, reproducible benchmarks, the NLP community relies on a strict **consensus protocol**:
+1.  **Shared Benchmarks:** Competing models must be trained and evaluated on identical, standardized datasets.
+2.  **Fixed Splits:** Everyone must adhere to the exact same **Train-Development-Test splits** to ensure no training data leaks into the evaluation phase.
+3.  **Unified Evaluation Scripts:** Researchers must run the exact same shared evaluation scripts (often provided by workshop organizers or standard libraries like Hugging Face `evaluate`) rather than writing their own. This ensures that every decimal point of improvement represents genuine architectural progress rather than subtle differences in implementation.
