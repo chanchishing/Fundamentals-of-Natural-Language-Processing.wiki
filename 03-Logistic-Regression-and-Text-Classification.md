@@ -485,7 +485,7 @@ This proof demonstrates that choosing a single reference class $K$ to act as our
 ### 4.1. Supervised Learning Iterative Framework
 
 #### 4.1.1. Intuition of Parameter Updates and Guessing ($\hat{y}$ vs. $y$)
-In the supervised machine learning paradigm, the objective is to learn the optimal parameters—the weights $\overrightarrow{w}$ and the bias term $b$—from our labeled training data. We refer to the model's prediction or estimated probability for an input observation as $\hat{y}$ (pronounced "$y$-hat"). For binary classification, the actual gold standard label is $y \in \{0, 1\}$. 
+In the supervised machine learning paradigm, the objective is to learn the optimal parameters—the weights $\overrightarrow{w}$ and the bias term $b$—from our labeled training data. We refer to the model's prediction or estimated probability for an input observation as $\hat{y}$. For binary classification, the actual gold standard label is $y \in \{0, 1\}$. 
 
 Our learning process is iterative: we start with an initial guess for theparameters, evaluate how poorly the resulting classifier performs on our training examples, and use this evaluation to systematically adjust our parameters to make better predictions. 
 
@@ -510,7 +510,7 @@ This vector $\overrightarrow{\delta}$ has the exact same dimensionality as our w
 
 ### 4.2. Loss Functions: From Accuracy to Cross-Entropy
 
-#### 4.2.1. Limitations of Accuracy/0-1 Loss for Gradient Descent
+#### 4.2.1. Limitations of Accuracy using 0-1 Loss Function for Gradient Descent
 To optimize our parameters, we need a mathematical metric to evaluate "how badly" our current model is performing across our dataset, known as a **loss function** (or **cost function**). 
 
 One intuitive candidate is the **0-1 loss**, which is the basis for measuring classification accuracy:
@@ -528,15 +528,17 @@ $$P(y \mid \overrightarrow{x}) = \hat{y}^y (1 - \hat{y})^{1 - y}$$
 
 To simplify this, we take the natural logarithm of both sides. Because the logarithm is a strictly increasing function, the parameters that maximize the log-probability will also maximize the raw probability. We derive the log-likelihood of our data as follows:
 
+$$
 \begin{alignat*}{4}
 && \ln P(y \mid \overrightarrow{x}) &= \ln \left[ \hat{y}^y (1 - \hat{y})^{1 - y} \right] && \text{Take the natural log of the Bernoulli probability} \\
 && &= \ln(\hat{y}^y) + \ln((1 - \hat{y})^{1 - y}) \quad && \text{Apply the logarithm product rule: } \ln(AB) = \ln(A) + \ln(B) \\
-&& &= y \ln \hat{y} + (1 - y) \ln(1 - \hat{y}) && \text{Apply the logarithm power rule: } \ln(A^B) = B \ln(A) \\
+&& &= y ~ \ln ~ \hat{y} + (1 - y) \ln(1 - \hat{y}) && \text{Apply the logarithm power rule: } \ln(A^B) = B \ln(A) \\
 \end{alignat*}
+$$
 
 To transform this into a *loss* function (which we minimize), we negate the log-likelihood. This yields the **Binary Cross-Entropy (BCE) Loss**:
 
-$$L_{CE}(\hat{y}, y) = - [ y \ln \hat{y} + (1 - y) \ln(1 - \hat{y}) ]$$
+$$L_{CE}(\hat{y}, y) = - [ y~\ln~\hat{y} + (1 - y) \ln(1 - \hat{y}) ]$$
 
 #### Professor's Pedagogical Sidebar: Intuition of Cross-Entropy Loss
 Let's break down why this logarithmic function behaves exactly as we want for a loss function:
@@ -556,18 +558,18 @@ This logarithmic behavior ensures that our model is heavily penalized for being 
 
 To find our overall loss across a dataset, we simply compute the average cross-entropy loss over a sample of $M$ labeled examples:
 
-$$\text{Cost}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = -\dfrac{1}{M} \sum_{i=1}^M \left[ y^{(i)} \ln \hat{y}^{(i)} + (1 - y^{(i)}) \ln(1 - y^{(i)}) \right]$$
+$$\text{Cost}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = -\dfrac{1}{M} \sum_{i=1}^M \left[ y^{(i)} ~ \ln ~ \hat{y}^{(i)} + (1 - y^{(i)}) \ln(1 - y^{(i)}) \right]$$
 
 #### 4.2.3. Generalizing to Multiclass Cross-Entropy Loss
 In multiclass settings with $K$ classes, our true label is represented as a **one-hot vector** $\overrightarrow{y}$ of length $K$, where $y_c = 1$ for the correct class $c$ and $y_j = 0$ for all other classes $j \neq c$. Our model outputs a probability vector $\hat{\overrightarrow{y}}$ via the Softmax function.
 
 The multiclass cross-entropy loss generalizes our binary equation by summing over all $K$ classes:
 
-$$L_{CE}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = - \sum_{k=1}^K y_k \ln \hat{y}_k$$
+$$L_{CE}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = - \sum_{k=1}^K y_k \ln ~ \hat{y}_k$$
 
 Since $\overrightarrow{y}$ is a one-hot vector, every single term in this summation collapses to $0$ except for the term corresponding to the correct class $c$ (where $y_c = 1$). Thus, the multiclass loss simplifies directly to the **Negative Log-Likelihood (NLL)** of the correct class:
 
-$$L_{CE}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = - \ln \hat{y}_c$$
+$$L_{CE}(\hat{\overrightarrow{y}}, \overrightarrow{y}) = - \ln ~ \hat{y}_c$$
 
 This elegant result means that even in complex multiclass systems, our training objective is incredibly focused: we only need to maximize the probability that our model assigns to the single correct class.
 
