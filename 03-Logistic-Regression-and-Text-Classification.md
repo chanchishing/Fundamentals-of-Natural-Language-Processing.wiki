@@ -597,11 +597,72 @@ $$
 The gradient is a vector that points in the direction of the *steepest increase* in our loss. Therefore, to *minimize* our loss, we must move in the exact **opposite** direction of the gradient.
 
 #### 4.3.2. The Gradient of Cross-Entropy Loss
-For a single observation, the partial derivative of our Binary Cross-Entropy loss with respect to any individual weight $w_j$ yields an incredibly intuitive result:
+For a single observation, the partial derivative of our Binary Cross-Entropy loss with respect to any individual weight $w_j$ yields an incredibly intuitive and simple result:
 
 $$\dfrac{\partial L_{CE}}{\partial w_j} = (\hat{y} - y) x_j$$
 
-And the partial derivative with respect to our bias term $b$ is simply:
+To understand how we arrive at this elegant formula, we must apply the calculus **chain rule**. Because our loss function $L_{CE}$ depends directly on the model prediction $\hat{y}$, which in turn depends on the linear score $z$, which in turn depends on the feature weights $\overrightarrow{w}$, we can break the partial derivative down into three distinct, multiplying components:
+
+$$\dfrac{\partial L_{CE}}{\partial w_j} = \dfrac{\partial L_{CE}}{\partial \hat{y}} \cdot \dfrac{\partial \hat{y}}{\partial z} \cdot \dfrac{\partial z}{\partial w_j}$$
+
+Let's derive each of these three component derivatives step-by-step.
+
+##### 1. First Derivative: Loss with respect to Prediction ($\dfrac{\partial L_{CE}}{\partial \hat{y}}$)
+We begin with our definition of Binary Cross-Entropy Loss: $L_{CE}(\hat{y}, y) = - [ y \ln \hat{y} + (1 - y) \ln(1 - \hat{y}) ]$. We take its derivative with respect to $\hat{y}$:
+
+$$
+\begin{alignat*}{4}
+&& \dfrac{\partial L_{CE}}{\partial \hat{y}} &= \dfrac{\partial}{\partial \hat{y}} \left( - \left[ y \ln \hat{y} + (1 - y) \ln(1 - \hat{y}) \right] \right) \quad && \text{Substitute the definition of BCE loss} \\
+&& &= - y \dfrac{\partial}{\partial \hat{y}} (\ln \hat{y}) - (1 - y) \dfrac{\partial}{\partial \hat{y}} (\ln(1 - \hat{y})) && \text{Distribute derivative linearly across terms} \\
+&& &= - \dfrac{y}{\hat{y}} - (1 - y) \cdot \left( \dfrac{1}{1 - \hat{y}} \cdot (-1) \right) && \text{Apply derivative of natural log and the internal chain rule for } 1-\hat{y} \\
+&& &= - \dfrac{y}{\hat{y}} + \dfrac{1 - y}{1 - \hat{y}} && \text{Simplify double negatives} \\
+&& &= \dfrac{-y(1 - \hat{y}) + (1 - y)\hat{y}}{\hat{y}(1 - \hat{y})} && \text{Find a common denominator} \\
+&& &= \dfrac{-y + y\hat{y} + \hat{y} - y\hat{y}}{\hat{y}(1 - \hat{y})} && \text{Expand the terms in the numerator} \\
+&& &= \dfrac{\hat{y} - y}{\hat{y}(1 - \hat{y})} && \text{Simplify by cancelling out } +y\hat{y} \text{ and } -y\hat{y} \\
+\end{alignat*}
+$$
+
+##### 2. Second Derivative: Prediction with respect to Score ($\dfrac{\partial \hat{y}}{\partial z}$)
+Next, we derive the derivative of our prediction $\hat{y} = \sigma(z) = \dfrac{1}{1 + e^{-z}}$ with respect to the raw score $z$:
+
+$$
+\begin{alignat*}{4}
+&& \hat{y} &= (1 + e^{-z})^{-1} && \text{Rewrite the sigmoid function using a negative exponent} \\
+&& \dfrac{\partial \hat{y}}{\partial z} &= -1(1 + e^{-z})^{-2} \cdot \dfrac{d}{dz}(1 + e^{-z}) \quad && \text{Apply the power rule and chain rule} \\
+&& &= -(1 + e^{-z})^{-2} \cdot (e^{-z} \cdot (-1)) && \text{Apply the derivative of the exponential function } e^{-z} \\
+&& &= \dfrac{e^{-z}}{(1 + e^{-z})^2} && \text{Rewrite as a fraction with a positive exponent} \\
+&& &= \left( \dfrac{1}{1 + e^{-z}} \right) \cdot \left( \dfrac{e^{-z}}{1 + e^{-z}} \right) && \text{Factor the expression into a product of two fractions} \\
+&& &= \hat{y} \cdot \left( \dfrac{1 + e^{-z} - 1}{1 + e^{-z}} \right) && \text{Substitute } \hat{y} \text{ and add/subtract 1 in the second numerator} \\
+&& &= \hat{y} \cdot \left( \dfrac{1 + e^{-z}}{1 + e^{-z}} - \dfrac{1}{1 + e^{-z}} \right) && \text{Split the second fraction into two terms} \\
+&& &= \hat{y}(1 - \hat{y}) && \text{Simplify and substitute } \hat{y} = \dfrac{1}{1+e^{-z}} \\
+\end{alignat*}
+$$
+
+##### 3. Third Derivative: Score with respect to Weight ($\dfrac{\partial z}{\partial w_j}$)
+Finally, we derive the derivative of our raw score $z = \overrightarrow{w}^T \overrightarrow{x} + b$ with respect to a single weight $w_j$:
+
+$$
+\begin{alignat*}{4}
+&& z &= w_1 x_1 + w_2 x_2 + \dots + w_j x_j + \dots + b \quad && \text{Write out the algebraic summation of } z \\
+&& \dfrac{\partial z}{\partial w_j} &= \dfrac{\partial}{\partial w_j}(w_j x_j) && \text{All other terms are constant with respect to } w_j \\
+&& &= x_j && \text{Apply the power rule for a linear term} \\
+\end{alignat*}
+$$
+
+##### 4. Combining the Derivatives Using the Chain Rule
+Now we can multiply our three individual components back together:
+
+$$
+\begin{alignat*}{4}
+&& \dfrac{\partial L_{CE}}{\partial w_j} &= \dfrac{\partial L_{CE}}{\partial \hat{y}} \cdot \dfrac{\partial \hat{y}}{\partial z} \cdot \dfrac{\partial z}{\partial w_j} && \text{State the chain rule formula} \\
+&& &= \left( \dfrac{\hat{y} - y}{\hat{y}(1 - \hat{y})} \right) \cdot \left( \hat{y}(1 - \hat{y}) \right) \cdot (x_j) \quad && \text{Substitute the three derived components} \\
+&& &= (\hat{y} - y) x_j && \text{Cancel the term } \hat{y}(1 - \hat{y}) \text{ in the numerator and denominator} \\
+\end{alignat*}
+$$
+
+This completed derivation reveals why Binary Cross-Entropy loss is mathematically ideal for logistic regression. The complex, non-linear fractional terms of both the loss gradient and the sigmoid gradient cancel each other out completely, leaving an elegant, linear error term $(\hat{y} - y)$ scaled by the input feature value $x_j$!
+
+The partial derivative with respect to our bias term $b$ is derived in the identical manner. Because the derivative of our score $z$ with respect to $b$ is $\dfrac{\partial z}{\partial b} = 1$, the final term is simply:
 
 $$\dfrac{\partial L_{CE}}{\partial b} = \hat{y} - y$$
 
@@ -613,7 +674,8 @@ For a multiclass setting, the partial derivative of our multiclass loss with res
 
 $$\dfrac{\partial L_{CE}}{\partial w_{k,j}} = (\hat{y}_k - y_k) x_j$$
 
-Because $y$ is a one-hot vector, the error term for the correct class $c$ is $(\hat{y}_c - 1)$, while the error term for all incorrect classes $j \neq c$ is $(\hat{y}_j - 0) = \hat{y}_j$. This reveals a beautiful symmetry: every training example acts as a positive force pulling the weights of the correct class closer to the input features, while acting as a negative force pushing the weights of all other classes away!\n
+Because $\overrightarrow{y}$ is a one-hot vector, the error term for the correct class $c$ is $(\hat{y}_c - 1)$, while the error term for all incorrect classes $j \neq c$ is $(\hat{y}_j - 0) = \hat{y}_j$. This reveals a beautiful symmetry: every training example acts as a positive force pulling the weights of the correct class closer to the input features, while acting as a negative force pushing the weights of all other classes away!
+
 
 #### 4.3.3. Learning Rate ($\eta$) and the Weight Update Rule
 To update our parameters, we multiply our gradient by a positive scalar called the **learning rate**, denoted by the Greek letter $\eta$ (eta). The learning rate is a **hyperparameter**—a design choice that we must set ourselves because it cannot be learned directly from the training data.
