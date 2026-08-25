@@ -692,3 +692,142 @@ Setting the learning rate $\eta$ requires a careful balance:
 *   **If the learning rate is too low:** The model will take minuscule baby steps. While it will eventually reach the minimum safely, the training process will be agonizingly slow, wasting massive amounts of computational time.
 
 In practice, a common strategy is to start with a moderately high learning rate and gradually decay it over time as training progresses, allowing the model to make rapid progress early on and then make fine-grained adjustments as it nears the minimum.
+
+## 5. Learning Algorithms and Practical Training
+
+### 5.1. Stochastic Gradient Descent (SGD)
+
+#### 5.1.1. Standard Online SGD Algorithm
+In Section 4, we established the mathematical framework of gradients and loss minimization. To apply this framework in practice, we require a concrete algorithm. The most fundamental optimization algorithm for training logistic regression and deep learning models is **Stochastic Gradient Descent (SGD)**. 
+
+When we train our model using standard **online SGD** (also referred to as single-instance SGD), we process our input training data example-by-example, adjusting our parameters immediately after seeing each individual observation:
+
+1.  **Initialize Parameters:** We initialize our parameter weights $\overrightarrow{w}$ and bias $b$. In multi-layer neural networks, weights must be initialized with small random numbers to break symmetry (as we will explore in Chapter 6). However, because the logistic regression loss surface is convex, starting with a vector of zeros is perfectly fine and guaranteed to converge to the same minimum.
+2.  **Epoch Loop:** We drop into an outer loop where we perform multiple complete passes over our entire training dataset. Each complete pass is called an **epoch**.
+3.  **Shuffle Dataset:** At the start of each epoch, we randomly shuffle the order of our training observations. Shuffling is a vital step in stochastic optimization; it ensures that the model does not memorize the arbitrary ordering of our data or get stuck in repetitive, class-biased updates.
+4.  **Single-Instance Update Loop:** For each training observation $(\overrightarrow{x}^{(i)}, y^{(i)})$ in our shuffled dataset, we perform the following inner loop operations:
+    *   Compute the model's predicted probability $\hat{y}^{(i)} = \sigma(\overrightarrow{w}^T \overrightarrow{x}^{(i)} + b)$.
+    *   Compute the scalar error term $(\hat{y}^{(i)} - y^{(i)})$.
+    *   Compute the single-instance gradient vector by scaling the input feature values by this error: $\overrightarrow{\delta} = (\hat{y}^{(i)} - y^{(i)})\overrightarrow{x}^{(i)}$.
+    *   Update the weight vector by subtracting the gradient scaled by our learning rate $\eta$: $\overrightarrow{w} \leftarrow \overrightarrow{w} - \eta \overrightarrow{\delta}$.
+    *   Update the bias term in the same manner: $b \leftarrow b - \eta (\hat{y}^{(i)} - y^{(i)})$.
+
+We repeat this process of shuffling and updating until our weights converge or our performance on validation data reaches a satisfactory level.
+
+#### 5.1.2. Limitations of Online Training: Choppiness and Computational Inefficiency
+While standard online SGD is mathematically correct and eventually converges, it suffers from two major practical limitations in modern Natural Language Processing:
+
+1.  **Erratic and Choppy Optimization Path:** Because online SGD updates the weights after examining only a single, randomly chosen document, the gradient is an extremely noisy estimate of the "true" gradient of the entire dataset. If the model is initialized with weights that are far from optimal, seeing a single positive review followed immediately by a single negative review will cause the weights to swing wildly back and forth. This choppiness slows down overall training, as the model spends massive amounts of time taking erratic, counter-productive steps before finally settling down.
+2.  **Severe Computational Inefficiency:** From a hardware perspective, updating weights instance-by-instance is highly inefficient. In online training, the inner loop must perform individual dot products, scalar subtractions, and vector updates sequentially. This sequential processing cannot take advantage of modern parallel computing hardware (such as GPUs or vectorized CPU instructions), which are specifically designed to execute massive matrix-matrix multiplications in parallel.
+
+### 5.2. Practical SGD Extensions
+
+#### 5.2.1. Feature Scaling and Standardization
+In realistic Natural Language Processing applications, our feature vectors $\overrightarrow{x}$ contain a mixture of different feature types:
+*   **Binary features** (e.g., whether an exclamation point is present in a review) are strictly bounded between $0$ and $1$.
+*   **Count-based features** (e.g., the raw frequency of pronouns or the total number of words in a long document) can easily range into the hundreds or thousands.
+
+This disparity in scale poses a severe threat to gradient descent. If we pass these raw values directly into our model, the count-based features will have an outsized, disproportionate impact on our logits and scores, not because they are semantically important, but simply because their raw numerical values are physically huge. 
+
+During gradient computation, features with tiny scales (like binary flags) will produce minuscule partial derivatives and receive almost no weight adjustment, while huge count-based features will dominate the updates. This unequal playing field leads to extremely long learning times for the smaller, potentially highly predictive features.
+
+To mitigate this, we standardize our columns in our training dataset to establish a level playing field. The standard approach is **Standardization (or $z$-score normalization)**, which mathematically rescales each feature across our training set so that it has a mean of zero ($\mu = 0$) and a standard deviation of one ($\sigma = 1$):
+
+$$
+\begin{alignat*}{4}
+&& \mu_j &= \dfrac{1}{M}\sum_{i=1}^M x_j^{(i)} && \text{Calculate the mean of feature } j \text{ across all } M \text{ observations} \\
+&& \sigma_j &= \sqrt{\dfrac{1}{M}\sum_{i=1}^M \left(x_j^{(i)} - \mu_j\right)^2} \quad && \text{Calculate the standard deviation (spread) of feature } j \\
+&& x_j'^{(i)} &= \dfrac{x_j^{(i)} - \mu_j}{\sigma_j} && \text{Rescale the raw feature to its standardized } z\text{-score} \\
+\end{alignat*}
+$$
+
+Alternatively, we can perform **Min-Max Normalization** to force all feature values to lie strictly between $0$ and $1$:
+
+$$x_j'^{(i)} = \dfrac{x_j^{(i)} - \min(x_j)}{\max(x_j) - \min(x_j)}$$
+
+For natural language data that exhibits a highly skewed, heavy-tailed Zipfian distribution (such as raw word or bigram counts), a very common and effective scaling method is to apply a logarithmic transform:
+
+$$x_j'^{(i)} = \ln\left(x_j^{(i)} + 1\right)$$
+
+Standardizing our feature matrix ensures that gradient descent proceeds smoothly, preventing any single massive feature from destabilizing our path to the minimum.
+
+#### 5.2.2. Mini-Batch Gradient Descent
+To solve the choppiness of online SGD and the computational bottleneck of batch gradient descent (which computes gradients over the entire, potentially massive dataset before making a single update), we use **Mini-Batch Gradient Descent**. 
+
+Mini-batch training is a highly effective compromise: instead of updating after $1$ example or waiting for $M$ examples, we train on a small, representative group of $B$ examples. 
+*   **Batch Size ($B$):** The number of observations in our mini-batch. Finding the optimal batch size is an empirical matter of trial and error, but a standard rule of thumb is to use powers of two (e.g., $B = 32$, $B = 64$, or $B = 128$) because modern memory architectures process powers of two with maximum hardware efficiency.
+*   **Gradient Averaging:** We compute the individual gradients for all $B$ examples in our batch and average them to produce a stable, highly reliable estimate of the global gradient before performing a single parameter update.
+
+To approximate the concept of an epoch in mini-batch training (since we randomly sample mini-batches with replacement and cannot guarantee every single document is seen), we divide our total training set size by our batch size $B$ to determine how many mini-batch updates correspond roughly to one complete pass through our data.
+
+#### 5.2.3. Vectorized Mini-batch Implementation using Design Matrices
+By organizing our mini-batch into matrices, we can completely eliminate slow Python loops and perform the entire feedforward prediction, error calculation, and gradient update using highly optimized, parallelized linear algebra operations.
+
+We define our **Design Matrix** $X$ by packing our $B$ mini-batch observations as horizontal row vectors:
+
+$$
+X = \begin{bmatrix}
+\longleftarrow & \left(\overrightarrow{x}^{(1)}\right)^T & \longrightarrow \\
+\longleftarrow & \left(\overrightarrow{x}^{(2)}\right)^T & \longrightarrow \\
+\vdots & \vdots & \vdots \\
+\longleftarrow & \left(\overrightarrow{x}^{(B)}\right)^T & \longrightarrow
+\end{bmatrix} \quad \text{of shape } [B \times F]
+$$
+
+Where $F$ is the total number of features. We also pack our true labels and bias terms into vectors:
+*   $\overrightarrow{y} = [y^{(1)}, y^{(2)}, \dots, y^{(B)}]^T$ of shape $[B \times 1]$.
+*   $\overrightarrow{b} = [b, b, \dots, b]^T$ of shape $[B \times 1]$.
+*   $\overrightarrow{w} = [w_1, w_2, \dots, w_F]^T$ representing our weight vector of shape $[F \times 1]$.
+
+We can derive the vectorized gradient of our mini-batch cost function step-by-step:
+
+$$
+\begin{alignat*}{4}
+&& \overrightarrow{z} &= X\overrightarrow{w} + \overrightarrow{b} && \text{Right-multiply design matrix by weights to get raw scores vector of shape } [B \times 1] \\
+&& \hat{\overrightarrow{y}} &= \sigma\left(\overrightarrow{z}\right) && \text{Apply the sigmoid function element-wise to compute predictions vector of shape } [B \times 1] \\
+&& \overrightarrow{e} &= \hat{\overrightarrow{y}} - \overrightarrow{y} \quad && \text{Calculate the error vector of shape } [B \times 1] \text{ via a single vector subtraction} \\
+&& \dfrac{\partial \text{Cost}}{\partial \overrightarrow{w}} &= \dfrac{1}{B} X^T \overrightarrow{e} && \text{Multiply transposed design matrix } [F \times B] \text{ by errors } [B \times 1] \text{ to yield column gradient } [F \times 1] \\
+\end{alignat*}
+$$
+
+Note that in textbook literature (such as the chapter PDF), you will often see this equation written in its transposed, row-vector format:
+
+$$\dfrac{\partial \text{Cost}}{\partial \overrightarrow{w}} = \dfrac{1}{B} \left(\hat{\overrightarrow{y}} - \overrightarrow{y}\right)^T X$$
+
+This row-vector formulation is mathematically identical, simply yielding a row vector of gradients of shape $[1 \times F]$ instead of our column vector of shape $[F \times 1]$.
+
+### 5.3. Model Convergence and Overfitting Prevention
+
+#### 5.3.1. Convexity of Loss Function
+A monumental advantage of logistic regression is that its cross-entropy loss function is mathematically **convex**. 
+
+### Professor's Pedagogical Sidebar: What is Convexity?
+In multi-variable calculus, a function is convex if the line segment connecting any two points on its graph lies entirely above or on the graph itself. Geometrically, this means our loss surface is shaped like a giant, flawless bowl with a single, unique bottom. 
+
+There are no jagged ridges, flat plains, or deceptive "local minima" where our gradient descent algorithm can get stuck. No matter where we randomly initialize our weights $\overrightarrow{w}$ and bias $b$ at the start of training, as long as we use a reasonable learning rate $\eta$, gradient descent is mathematically guaranteed to slide down the sides of the bowl and converge precisely at the global optimal minimum!
+
+#### 5.3.2. Train, Development, and Test Dataset Splits
+To train and evaluate our models rigorously, we must divide our available labeled observations into three completely non-overlapping datasets:
+1.  **Training Set:** Used exclusively by our learning algorithm to update our model parameters (weights $\overrightarrow{w}$ and bias $b$).
+2.  **Development Set (Validation Set / Dev Set):** Used as an intermediate, "independent" test set during training. We do not use the dev set to update parameters, but we evaluate our model on it periodically to tune our non-learnable hyperparameters (like learning rate $\eta$ and batch size $B$).
+3.  **Test Set:** Kept strictly "clean" and blind. The model is never allowed to see these examples during any stage of training, hyperparameter tuning, or feature design. We run our model on the test set exactly once at the very end of our research to compute our final performance metrics, ensuring our results represent how well our model generalizes to truly unseen, real-world data.
+
+#### 5.3.3. Overfitting Dynamics and Learning Curves
+While our optimization objective is to minimize our training set loss, this objective contains a dangerous paradox: a model can easily minimize its training loss by simply "memorizing" the noise and idiosyncratic details of the training examples rather than learning the actual underlying linguistic patterns. This phenomenon is called **overfitting**.
+
+We can visualize these dynamics by plotting a **learning curve**. The x-axis represents training exposure (epochs, mini-batches, or updates), and the y-axis represents the loss:
+*   **Training Loss Curve:** This curve is a steadily declining line that bends smoothly toward zero as the model gets better and better at fitting the training data.
+*   **Development Loss Curve:** Early in training, this curve closely tracks the training loss, dropping rapidly as the model learns genuine, generalizable features. However, at a certain point, the two curves **diverge**. While the training loss continues its steady decline, the development loss stops improving, hits a minimum, and begins to rise.
+
+At this exact point of divergence, the model has transitioned from learning generalizable linguistic properties to memorizing idiosyncratic training details that do not carry over to data outside the training set.
+
+#### 5.3.4. Early Stopping, Checkpoints, and Rollback
+To combat overfitting, we employ a simple, powerful, and widely used technique called **Early Stopping**. With early stopping, we abandon the goal of running our gradient descent all the way to its mathematical minimum on the training set. Instead, we use our performance on the development set as our definition of training completion.
+
+In practice, because mini-batch training is stochastic and noisy, our actual development loss curve is rarely a smooth line; it is highly jagged, bumping up and down from epoch to epoch. To prevent stopping prematurely on a minor, temporary bump, we introduce three key practical mechanisms:
+
+1.  **The Patience Hyperparameter:** A pre-defined integer that dictates how many consecutive updates or epochs we are willing to tolerate without seeing any improvement on the development set loss.
+2.  **The Patience Counter:** We keep a counter during training. Every time we evaluate on the dev set and find that our loss has not improved compared to our best-recorded dev loss, we increment the counter. If we see an improvement before our patience runs out, we reset the counter to zero and continue. If the counter reaches our patience limit, we immediately halt training.
+3.  **Checkpoints and Rollback:** At the moment our patience runs out and training halts, the model's current weights are already overfit and degraded compared to several epochs prior. To solve this, we save our best parameters to disk periodically during training whenever we achieve a new lowest validation loss. This saved file is called a **checkpoint**. Once training is terminated, we perform a **rollback**, restoring our model parameters to the last saved checkpoint to serve as our final, highly optimized model.
+
+***
