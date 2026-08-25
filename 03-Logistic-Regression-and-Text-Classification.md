@@ -584,7 +584,15 @@ In calculus, the rate of change of a function with respect to an input is its **
 
 If we pack all these partial derivatives into a single vector, we get the **gradient**, denoted by the inverted delta symbol $\nabla$ (nabla):
 
-$$\nabla_{\overrightarrow{\theta}} L = \begin{bmatrix} \dfrac{\partial L}{\partial w_1} \\ \dfrac{\partial L}{\partial w_2} \\ \vdots \\ \dfrac{\partial L}{\partial w_n} \\ \dfrac{\partial L}{\partial b} \end{bmatrix}$$
+$$
+\nabla_{\overrightarrow{\theta}} L = \begin{bmatrix} 
+                                        \dfrac{\partial L}{\partial w_1} \\
+                                        \dfrac{\partial L}{\partial w_2} \\
+                                        \vdots \\
+                                        \dfrac{\partial L}{\partial w_n} \\
+                                        \dfrac{\partial L}{\partial b} 
+\end{bmatrix}
+$$
 
 The gradient is a vector that points in the direction of the *steepest increase* in our loss. Therefore, to *minimize* our loss, we must move in the exact **opposite** direction of the gradient.
 
