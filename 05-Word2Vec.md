@@ -82,14 +82,46 @@ To generate negative samples, we do not draw words completely uniformly from our
 
 To strike the perfect balance, Word2Vec draws noise words from a **weighted unigram distribution** raised to the power of $\alpha = 0.75$:
 
-$$ P^{\alpha}(w) = \dfrac{	\text{count}(w)^{\alpha}}{\sum_{w'} 	\text{count}(w')^{\alpha}} \quad (\text{with } \alpha = 0.75) $$
+$$ P^{\alpha}(w) = \dfrac{	\text{count}(w)^{\alpha}}{\sum\limits_{w'} 	\text{count}(w')^{\alpha}} \quad (\text{with } \alpha = 0.75) $$
 
-**Math Intuition on $\alpha = 0.75$:** 
-By raising raw counts to a power less than $1.0$, we compress the probability gap between highly frequent and extremely rare words:
-*   For a very frequent word with raw probability $P(	ext{the}) = 0.09$: raising it to the power of $0.75$ shrinks its relative share to $0.09^{0.75} pprox 0.03$ (a threefold reduction in drawing frequency).
-*   For an extremely rare word with raw probability $P(	ext{platypus}) = 0.000016$: raising it to the power of $0.75$ increases its relative share to $0.000016^{0.75} pprox 0.00025$ (a fifteenfold increase in drawing frequency).
+**Math Intuition: Exponentiation, Re-Normalization, and Zipf's Law**
 
-This simple exponentiation provides a highly robust training signal, ensuring that rare words get sampled often enough to receive meaningful vector updates.
+To understand why raising counts to the power of $\alpha = 0.75$ achieves this ideal balance, we must explore how this exponent interacts with **Zipf's Law**. Zipf's Law states that the frequency of any word in a natural language corpus is inversely proportional to its rank in the frequency table. This creates a highly skewed distribution: a tiny handful of "stopwords" (like *the*, *and*, *of*) dominate the corpus, while the vast majority of the vocabulary consists of a massive, extremely long tail of rare words.
+
+The $\alpha = 0.75$ transformation alters this distribution through a two-step mathematical process:
+
+1. **Step 1: Direct Exponentiation (Absolute Scaling)**
+   We are raising unigram probabilities $P(w)$ (which are fractions between $0$ and $1$) to a power less than $1.0$. Mathematically, for any fraction $x \in (0, 1)$, raising it to a power $\alpha < 1.0$ strictly increases its absolute value:
+
+   $$x^{\alpha} > x \quad \text{for } \alpha < 1.0$$
+   
+   This absolute scaling boosts *every* word, but its relative impact is heavily biased toward rare terms:
+   * **For a high-frequency word (e.g., *the*):** If $P(\text{the}) = 0.09$, raising it to $0.75$ yields $0.09^{0.75} \approx 0.1643$ (a modest **$1.8\times$** absolute increase).
+   * **For a rare word (e.g., *platypus*):** If $P(\text{platypus}) = 0.000016$, raising it to $0.75$ yields $0.000016^{0.75} \approx 0.000253$ (a massive **$15.8\times$** absolute increase).
+
+2. **Step 2: Re-Normalization and the Corpus-Dependent Denominator**
+   To convert these raised terms back into a valid probability distribution, we must divide each raised term by the sum of all raised terms across our entire vocabulary:
+
+   $$S = \sum\limits_{i=1}^{|V|} P(w_i)^{0.75}$$
+   
+   Because every single term in this summation has strictly increased ($P(w_i)^{0.75} > P(w_i)$), the sum $S$ is guaranteed to be strictly greater than the original sum of probabilities, which was $1.0$:
+
+   $$S > 1.0$$
+   
+   **This sum  dependent on the specific characteristics of your training data:
+   * **Vocabulary Size ($|V|$):** Every unique word in your vocabulary adds a new raised fraction to the summation. A corpus with $100,000$ unique words will yield a much larger sum $S$ than a corpus with only $5,000$ words.
+   * **The Zipfian Long Tail:** Because natural language has a massive long tail, the cumulative effect of summing thousands of boosted rare words is immense. For example, if we have $10,000$ rare words that collectively represent $10\\%$ of our corpus ($P(w_k) = 0.00001$ each), their raw sum is $0.10$. Once raised to $0.75$, their unnormalized sum becomes $10,000 \times 0.00001^{0.75} \approx 1.778$—a massive surge that heavily inflates the denominator $S$.
+   
+   If we assume a typical medium-sized English vocabulary where $S \approx 5.4$, dividing by this newly inflated, corpus-dependent denominator shifts the final relative probabilities dramatically:
+   * **The high-frequency word shrinks:**
+
+     $$P^{0.75}(\text{the}) = \dfrac{0.1643}{S} \approx \dfrac{0.1643}{5.4} \approx 0.0304 \quad (\text{a } 3\times \text{ reduction from its original } 0.09)$$
+   * **The rare word expands:**
+
+     $$P^{0.75}(\text{platypus}) = \dfrac{0.000253}{S} \approx \dfrac{0.000253}{5.4} \approx 0.000047 \quad (\text{a } 3\times \text{ expansion from its original } 0.000016)$$
+
+By coupling exponentiation with re-normalization over a Zipfian distribution, Word2Vec dynamically compresses the probability gap between common and rare terms. This ensures that rare words are drawn often enough to receive meaningful gradient updates, while preventing common stopwords from dominating negative sampling.
+
 
 ### 5.3.2. The SGNS Loss Function Formulation
 For a single target word $w$, its natural context neighbor $c$, and $k$ randomly drawn negative noise words $n_1, n_2, \dots, n_k$, we want our neural network classifier to simultaneously:
