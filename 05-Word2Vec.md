@@ -122,130 +122,151 @@ The $\alpha = 0.75$ transformation alters this distribution through a two-step m
 
 By coupling exponentiation with re-normalization over a Zipfian distribution, Word2Vec dynamically compresses the probability gap between common and rare terms. This ensures that rare words are drawn often enough to receive meaningful gradient updates, while preventing common stopwords from dominating negative sampling.
 
-
 ### 5.3.2. The SGNS Loss Function Formulation
-For a single target word $w$, its natural context neighbor $c$, and $k$ randomly drawn negative noise words $n_1, n_2, \dots, n_k$, we want our neural network classifier to simultaneously:
-1.  **Maximize** the probability that the real context word co-occurs with $w \implies 	ext{Maximize } P(+|w, c)$.
-2.  **Maximize** the probability that the noise words do not co-occur with $w \implies 	ext{Maximize } \prod_{j=1}^k P(-|w, n_j)$.
 
-Using the joint probability of these independent events, we write our local objective function as a product:
-$$ 	ext{Objective} = P(+|w, c) 	imes \prod_{j=1}^k P(-|w, n_j) = \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \prod_{j=1}^k \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+#### 5.3.2.1. The Log-Likelihood Transformation
+Under the Skip-Gram with Negative Sampling (SGNS) architecture, we sliding a window of size $C$ over our text corpus. For a center target word represented by target vector $\overrightarrow{w}$, its actual neighbor context word represented by positive context vector $\overrightarrow{c}$, and $k$ randomly drawn negative noise words represented by negative context vectors $\overrightarrow{n}_1, \overrightarrow{n}_2, \dots, \overrightarrow{n}_k$, our probabilistic classifier aims to maximize the probability of true co-occurrences while maximizing the probability that the noise words do not co-occur.
 
-In deep learning, we prefer optimizing sums rather than products to prevent numerical underflow. We therefore apply the natural logarithm ($\log$) to transform the product into a sum:
-$$ \log(	ext{Objective}) = \log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) + \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+Using the logistic sigmoid function $\sigma(x)$ to model individual pairwise probabilities, our dual objectives are:
+1. **Maximize the positive class probability:** The likelihood that context word $c$ naturally occurs near target word $w$ is given by:
 
-Finally, because gradient-based optimizers are designed to minimize loss rather than maximize objective functions, we multiply by $-1$ to define our **SGNS Loss Function ($L_{	ext{SGNS}}$)** for a single training step:
+   $$P(+|w, c) = \sigma(\overrightarrow{c} \cdot \overrightarrow{w})$$
 
-$$ L_{	ext{SGNS}} = -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+2. **Maximize the negative class probability:** The likelihood that a randomly sampled noise word $n_j$ does not co-occur near target word $w$ is given by:
+
+   $$P(-|w, n_j) = \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w})$$
+
+Assuming that each negative sample is drawn independently from the unigram noise distribution, the conditional independence assumption allows us to express our joint probabilistic objective as a product of these individual terms:
+
+$$ \text{Objective} = P(+|w, c) \times \prod_{j=1}^k P(-|w, n_j) = \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \prod_{j=1}^k \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+
+In machine learning and statistical modeling, optimizing a product of probabilities is highly problematic for two major reasons:
+* **Numerical Underflow:** Multiplying together many small fractional probabilities (each bounded in the range $[0, 1]$) causes the product to collapse exponentially fast toward zero, exceeding the floating-point precision of computational systems.
+* **Algebraic Complexity:** Computing derivatives of long products requires a massive chain of product-rule evaluations, which is computationally expensive and difficult to parallelize.
+
+To solve this, we apply a natural logarithm ($\log$) to our objective function. Because the logarithm is a strictly monotonically increasing transformation, maximizing the log of a function is mathematically identical to maximizing the function itself. The logarithm elegantly converts the product into an additive sum:
+
+$$ \log(\text{Objective}) = \log~\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) + \sum_{j=1}^k \log~\sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+
+#### 5.3.2.2. The Loss Minimization Objective
+While probabilistic theory frames learning as *maximizing likelihood*, standard gradient-based optimization algorithms (such as Stochastic Gradient Descent) are architected to *minimize a loss function*. 
+
+To align our probabilistic goal with gradient descent mechanics, we multiply our log-likelihood objective by $-1$. This defines our final **SGNS Loss Function ($L_{\text{SGNS}}$)** for a single training step, which we seek to minimize:
+
+$$ L_{\text{SGNS}} = -\log~\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log~\sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
+
+This loss function represents our error for a single center-context window: minimizing $L_{\text{SGNS}}$ forces the dot product similarity $\overrightarrow{c} \cdot \overrightarrow{w}$ of actual neighbors to become large and positive (maximizing positive probability), while simultaneously pushing the dot products $\overrightarrow{n}_j \cdot \overrightarrow{w}$ of noise words to become large and negative (maximizing negative probability).
 
 ## 5.4. Stochastic Gradient Descent and Multi-line Weight Updates
 
 ### 5.4.1. Partial Derivatives of the Loss Function
-To train our model, we initialize all coordinates in $W$ and $C$ to small, random numbers. We then optimize these coordinates using **Stochastic Gradient Descent (SGD)**. For each training step, we calculate the partial derivative of the loss function with respect to the active vectors, which tells us the direction of steepest ascent (the direction that increases loss). We then nudge the coordinates in the opposite direction (steepest descent) to minimize the loss.
+To train our Word2Vec embeddings, we initialize all coordinates in the target matrix $W$ and context matrix $C$ to small, random values. We then iteratively sweep through our corpus, optimizing these coordinates using **Stochastic Gradient Descent (SGD)**. 
 
-Before deriving the vector updates, we must establish a key calculus helper using the chain rule. Let us find the derivative of the log-sigmoid function $\log \sigma(x)$ with respect to $x$:
+At each training step, we compute the partial derivative of our loss function $L_{\text{SGNS}}$ with respect to each of our active vectors. These partial derivatives calculate the gradient—the direction of steepest ascent in our error space. By subtracting this gradient scaled by a learning rate, we nudge our vector coordinates in the opposite direction (steepest descent) to minimize overall loss.
 
-$$egin{alignat*}{4}
-&& \dfrac{d}{dx} \left[ \log \sigma(x) 
-ight] &= \dfrac{1}{\sigma(x)} \cdot \dfrac{d}{dx}[\sigma(x)] && 	ext{Apply the chain rule for natural log} \
-&& &= \dfrac{1}{\sigma(x)} \cdot \sigma(x)(1 - \sigma(x)) \quad && 	ext{Substitute the sigmoid derivative identity: } \sigma'(x) = \sigma(x)(1-\sigma(x)) \
-&& &= 1 - \sigma(x) && 	ext{Cancel the scalar fraction } \sigma(x)
+Before deriving our full vector updates, we must establish a key calculus helper using the chain rule. Recall that the derivative of the sigmoid function is given by the identity:
+
+$$ \sigma'(x) = \sigma(x)(1 - \sigma(x)) $$
+
+Let us evaluate the derivative of the log-sigmoid function $\log \sigma(x)$ with respect to its input $x$:
+
+$$\begin{alignat*}{4}
+&& \dfrac{d}{dx} \left[ \log~\sigma(x) \right] &= \dfrac{1}{\sigma(x)} \cdot \dfrac{d}{dx}[\sigma(x)] && \text{Apply the chain rule for the natural logarithm} \\
+&& &= \dfrac{1}{\sigma(x)} \cdot \sigma(x)(1 - \sigma(x)) \quad && \text{Substitute the sigmoid derivative identity: } \sigma'(x) = \sigma(x)(1-\sigma(x)) \\
+&& &= 1 - \sigma(x) && \text{Cancel the scalar fraction } \sigma(x) \\
 \end{alignat*}$$
+
+This simple result—that the derivative of $\log~\sigma(x)$ simplifies beautifully to the complement $1 - \sigma(x)$ — will serve as the foundational building block for our multi-line vector derivations.
 
 ### 5.4.2. Detailed Algebraic Derivations for Vector Updates
-Using our calculus helper, we can now derive the exact gradient of our loss function with respect to the three active vectors in our training step: the target vector $\overrightarrow{w}$, the positive context vector $\overrightarrow{c}$, and any negative context vector $\overrightarrow{n}_i$.
+Using our calculus helper, we now derive the exact gradient of our loss function $L_{\text{SGNS}}$ with respect to the three active vectors: the target vector $\overrightarrow{w}$, the positive context vector $\overrightarrow{c}$, and any specific negative context vector $\overrightarrow{n}_i$.
 
 #### Derivation 1: Gradient with respect to the Target Vector $\overrightarrow{w}$
-Since the target word $\overrightarrow{w}$ interacts with both the positive context word $\overrightarrow{c}$ and all $k$ negative context words $\overrightarrow{n}_j$, we must take the derivative across both terms of the loss function:
+Because the target word $\overrightarrow{w}$ interacts with both the positive context word $\overrightarrow{c}$ (in the first term) and all $k$ negative context words $\overrightarrow{n}_j$ (in the second term's summation), we must differentiate across both terms of the loss function:
 
-$$egin{alignat*}{4}
-&& \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{w}} &= \dfrac{\partial}{\partial \overrightarrow{w}} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) 
-ight] && 	ext{Substitute loss function definition} \
-&& &= -\dfrac{\partial}{\partial \overrightarrow{w}} \log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \dfrac{\partial}{\partial \overrightarrow{w}} \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) && 	ext{Apply sum rule for derivatives} \
-&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) 
-ight] \overrightarrow{c} - \sum_{j=1}^k \left[ 1 - \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) 
-ight] (-\overrightarrow{n}_j) \quad && 	ext{Apply chain rule and our log-sigmoid derivative helper} \
-&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{c} + \sum_{j=1}^k \left[ 1 - \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) 
-ight] \overrightarrow{n}_j && 	ext{Distribute negative signs} \
-&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{c} + \sum_{j=1}^k \sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j && 	ext{Apply the sigmoid identity: } 1 - \sigma(-x) = \sigma(x)
+$$\begin{alignat*}{4}
+&& \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{w}} &= \dfrac{\partial}{\partial \overrightarrow{w}} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] && \text{Substitute the loss function definition} \\
+&& &= -\dfrac{\partial}{\partial \overrightarrow{w}} \log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \dfrac{\partial}{\partial \overrightarrow{w}} \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) && \text{Apply the sum rule for vector differentiation} \\
+&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \right] \dfrac{\partial}{\partial \overrightarrow{w}} (\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \left[ 1 - \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] \dfrac{\partial}{\partial \overrightarrow{w}} (-\overrightarrow{n}_j \cdot \overrightarrow{w}) \quad && \text{Apply chain rule and our log-sigmoid helper} \\
+&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \right] \overrightarrow{c} - \sum_{j=1}^k \left[ 1 - \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] (-\overrightarrow{n}_j) && \because \dfrac{\partial}{\partial \overrightarrow{w}} (\overrightarrow{u} \cdot \overrightarrow{w}) = \overrightarrow{u} \\
+&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{c} + \sum_{j=1}^k \left[ 1 - \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] \overrightarrow{n}_j && \text{Distribute the negative signs} \\
+&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{c} + \sum_{j=1}^k \sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j && \because 1 - \sigma(-x) = \sigma(x) \text{ (Sigmoid Symmetry Identity)} \\
 \end{alignat*}$$
 
-This gradient has an incredibly beautiful, intuitive physical interpretation!
-*   The term $\left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{c}$ represents the **attraction force** pulling the target vector $\overrightarrow{w}$ closer to the positive context vector $\overrightarrow{c}$. Since $\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \le 1$, this scalar coefficient is always negative, meaning we subtract a component of $\overrightarrow{c}$ from the gradient, pulling $\overrightarrow{w}$ toward $\overrightarrow{c}$ during our subtraction-based descent step.
-*   The term $\sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j$ represents the **repulsion force** pushing the target vector $\overrightarrow{w}$ away from each negative noise vector $\overrightarrow{n}_j$. Since $\sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \ge 0$, this scalar coefficient is always positive, meaning we add a component of $\overrightarrow{n}_j$ to the gradient, pushing $\overrightarrow{w}$ away from $\overrightarrow{n}_j$ during descent.
+**Linguistic and Physical Intuition of the Forces:**
+This derived gradient represents a beautiful balance of coordinate-shifting forces acting on the target vector $\overrightarrow{w}$:
+*   **The Attraction Force:** The term $\left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{c}$ represents an attraction pulling the target vector $\overrightarrow{w}$ closer to the positive context vector $\overrightarrow{c}$. Because the sigmoid output is bounded as $\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \le 1$, this scalar coefficient is always negative or zero. During our subtraction-based gradient descent step, subtracting this negative value adds a positive component of $\overrightarrow{c}$ directly to $\overrightarrow{w}$, shifting its coordinates closer to $\overrightarrow{c}$.
+*   **The Repulsion Force:** The term $\sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j$ represents a repulsion pushing the target vector $\overrightarrow{w}$ away from each negative noise vector $\overrightarrow{n}_j$. Since $\sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \ge 0$, this scalar coefficient is always positive. Subtracting this positive value during descent pushes the coordinates of $\overrightarrow{w}$ directly away from $\overrightarrow{n}_j$.
 
 #### Derivation 2: Gradient with respect to the Positive Context Vector $\overrightarrow{c}$
-Since the positive context vector $\overrightarrow{c}$ only appears in the first term of our loss function, all other terms are treated as constants and vanish:
+Since the positive context vector $\overrightarrow{c}$ only appears in the first term of our loss function, the negative noise terms act as constants and drop out under differentiation:
 
-$$egin{alignat*}{4}
-&& \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{c}} &= \dfrac{\partial}{\partial \overrightarrow{c}} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) 
-ight] && 	ext{Substitute loss function definition} \
-&& &= -\dfrac{\partial}{\partial \overrightarrow{c}} \log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 0 && 	ext{Treat negative samples as constants} \
-&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) 
-ight] \overrightarrow{w} && 	ext{Apply chain rule with respect to vector } \overrightarrow{c} \
-&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{w} && 	ext{Distribute the negative sign}
+$$\begin{alignat*}{4}
+&& \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{c}} &= \dfrac{\partial}{\partial \overrightarrow{c}} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] && \text{Substitute the loss function definition} \\
+&& &= -\dfrac{\partial}{\partial \overrightarrow{c}} \log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 0 && \text{Treat negative noise terms as constants} \\
+&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \right] \dfrac{\partial}{\partial \overrightarrow{c}} (\overrightarrow{c} \cdot \overrightarrow{w}) && \text{Apply the chain rule and our log-sigmoid helper} \\
+&& &= -\left[ 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \right] \overrightarrow{w} && \because \dfrac{\partial}{\partial \overrightarrow{c}} (\overrightarrow{c} \cdot \overrightarrow{w}) = \overrightarrow{w} \\
+&& &= \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{w} && \text{Distribute the negative sign} \\
 \end{alignat*}$$
+
+This gradient update scales with the error of our positive prediction. If our classifier is already highly confident that $\overrightarrow{c}$ and $\overrightarrow{w}$ are neighbors (i.e., $\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) \approx 1$), the scalar coefficient approaches $0$, resulting in virtually no update. If the classifier is incorrect (similarity is low), the update is large, pulling $\overrightarrow{c}$ closer to $\overrightarrow{w}$.
 
 #### Derivation 3: Gradient with respect to a Specific Negative Context Vector $\overrightarrow{n}_i$
-Similarly, when taking the partial derivative with respect to a specific negative context vector $\overrightarrow{n}_i$, the positive context term and all other negative terms in the summation act as constants and drop out:
+When taking the partial derivative with respect to a specific negative context vector $\overrightarrow{n}_i$, the positive context term and all other negative terms in the summation act as constants and drop out:
 
-$$egin{alignat*}{4}
-&& \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{n}_i} &= \dfrac{\partial}{\partial \overrightarrow{n}_i} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) 
-ight] && 	ext{Substitute loss function definition} \
-&& &= 0 - \dfrac{\partial}{\partial \overrightarrow{n}_i} \log \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) && 	ext{Treat positive and other negative terms as constants} \
-&& &= -\left[ 1 - \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) 
-ight] (-\overrightarrow{w}) && 	ext{Apply chain rule with respect to vector } \overrightarrow{n}_i \
-&& &= \left[ 1 - \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) 
-ight] \overrightarrow{w} && 	ext{Cancel the double negative signs} \
-&& &= \sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \overrightarrow{w} && 	ext{Apply the sigmoid identity: } 1 - \sigma(-x) = \sigma(x)
+$$\begin{alignat*}{4}
+&& \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{n}_i} &= \dfrac{\partial}{\partial \overrightarrow{n}_i} \left[ -\log \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - \sum_{j=1}^k \log \sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) \right] && \text{Substitute the loss function definition} \\
+&& &= 0 - \dfrac{\partial}{\partial \overrightarrow{n}_i} \log \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) && \text{Treat positive and other negative terms as constants} \\
+&& &= -\left[ 1 - \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) \right] \dfrac{\partial}{\partial \overrightarrow{n}_i} (-\overrightarrow{n}_i \cdot \overrightarrow{w}) && \text{Apply the chain rule and our log-sigmoid helper} \\
+&& &= -\left[ 1 - \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) \right] (-\overrightarrow{w}) && \because \dfrac{\partial}{\partial \overrightarrow{n}_i} (-\overrightarrow{n}_i \cdot \overrightarrow{w}) = -\overrightarrow{w} \\
+&& &= \left[ 1 - \sigma(-\overrightarrow{n}_i \cdot \overrightarrow{w}) \right] \overrightarrow{w} && \text{Cancel the double negative signs} \\
+&& &= \sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \overrightarrow{w} && \because 1 - \sigma(-x) = \sigma(x) \text{ (Sigmoid Symmetry Identity)} \\
 \end{alignat*}$$
+
+This gradient update pushes the negative noise vector $\overrightarrow{n}_i$ directly away from the target vector $\overrightarrow{w}$. If the classifier correctly assigns a low similarity to this noise pairing (i.e., $\sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \approx 0$), the gradient approaches $0$, and no unnecessary update occurs.
 
 #### Summary of Gradient Descent Weight Update Formulas
 Using a learning rate hyperparameter $\eta > 0$ (typically in the range of $0.01$ to $0.025$), we update our coordinate vectors at the end of each training step by subtracting the calculated gradient:
 
-$$ \overrightarrow{w} \leftarrow \overrightarrow{w} - \eta \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{w}} \implies \overrightarrow{w} \leftarrow \overrightarrow{w} - \eta \left( \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{c} + \sum_{j=1}^k \sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j 
-ight) $$
+$$ \overrightarrow{w} \leftarrow \overrightarrow{w} - \eta \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{w}} \implies \overrightarrow{w} \leftarrow \overrightarrow{w} - \eta \left( \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{c} + \sum_{j=1}^k \sigma(\overrightarrow{n}_j \cdot \overrightarrow{w}) \overrightarrow{n}_j \right) $$
 
-$$ \overrightarrow{c} \leftarrow \overrightarrow{c} - \eta \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{c}} \implies \overrightarrow{c} \leftarrow \overrightarrow{c} - \eta \left( \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 
-ight] \overrightarrow{w} 
-ight) $$
+$$ \overrightarrow{c} \leftarrow \overrightarrow{c} - \eta \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{c}} \implies \overrightarrow{c} \leftarrow \overrightarrow{c} - \eta \left( \left[ \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) - 1 \right] \overrightarrow{w} \right) $$
 
-$$ \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \dfrac{\partial L_{	ext{SGNS}}}{\partial \overrightarrow{n}_i} \implies \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \left( \sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \overrightarrow{w} 
-ight) $$
+$$ \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{n}_i} \implies \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \left( \sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \overrightarrow{w} \right) $$
 
 ### 5.4.3. Post-Training Processing
-Once training has converged across multiple epochs over the entire corpus, we are left with our completed target matrix $W$ and context matrix $C$. In practice, NLP engineers use one of two strategies to produce the final word vectors:
-1.  **Discard Context Weights:** Throw away the context matrix $C$ completely and use only the target vectors $\overrightarrow{w}_i$ from matrix $W$. This is the most common approach.
-2.  **Vector Addition:** Sum the target and context vectors for each word ($ \overrightarrow{v}_i = \overrightarrow{w}_i + \overrightarrow{c}_i $). In some downstream semantic tasks, this combined vector provides a slightly smoother and more generalized representation.
+Once training has converged across multiple epochs, we are left with our completed target matrix $W$ and context matrix $C$. Because we maintain separate embeddings for target and context roles, we must decide how to represent each word in downstream tasks:
+1. **Discard Context Weights:** We discard the context matrix $C$ entirely and use only the target vectors $\overrightarrow{w}_i$ from matrix $W$. This is the standard, most common approach in practical NLP applications.
+2. **Vector Addition:** We sum the target and context vectors for each word to produce our final representation:
+   $$ \overrightarrow{v}_i = \overrightarrow{w}_i + \overrightarrow{c}_i $$
+   Empirically, this addition-based pooling acts as a regularizer, combining the target and context characteristics of each word to produce a slightly smoother, more robust vector representation.
 
 ## 5.5. Alternative Static Embeddings
 
-While Word2Vec remains a landmark model, other static embedding algorithms introduce alternative learning paradigms.
-
 ### 5.5.1. FastText
-Developed by researchers at Facebook, **FastText** is an extension of the Word2Vec skip-gram model that addresses a critical limitation: the **Out-of-Vocabulary (OOV)** problem.
-*   **The OOV Problem:** In standard Word2Vec, if a word was not observed during training (e.g., a rare medical term, a spelling mistake, or a brand-new slang word like *unskibidi*), the model has no vector coordinate for it and is forced to map it to a generic `<UNK>` (unknown) token, completely losing its individual meaning.
-*   **The Character n-gram Solution:** FastText solves this by representing each word as a bag of **character n-grams** plus the word itself. For example, using character trigrams ($n = 3$), the word *where* is represented by the sub-strings:
-    $$ \langle wh, \,\, hye, \,\, ere, \,\, re
-angle \quad 	ext{and the word itself } \langle where 
-angle $$
-*   **Vector Construction:** During training, FastText learns vector embeddings for all of these sub-strings. The final embedding for a word is computed as the **sum** of its character n-gram vectors. 
-*   **Inductive Generalization:** If FastText encounters an unseen word like *unbelievably*, it can construct a highly accurate vector representation by summing the learned vectors of its constituent n-grams (such as *un-*, *believ-*, and *-ably*).
+While Word2Vec is computationally simple and powerful, it suffers from two major limitations: the **Out-of-Vocabulary (OOV)** problem, and poor generalization on morphologically rich languages (like Finnish or Turkish).
+
+Developed by Bojanowski et al. at Facebook in 2017, **FastText** is an extension of the Word2Vec skip-gram model that solves these limitations by representing words as a bag of **character n-grams**.
+*   **The Character n-gram Representation:** FastText adds special boundary symbols `\langle` and `\rangle` to each word to capture prefixes and suffixes, and then extracts all character n-grams of length $n$.
+*   *Example of Character n-grams:* For $n = 3$ (character trigrams), the word *where* is represented by the sequence of sub-strings:
+    $$ \langle wh, \,\, hye, \,\, ere, \,\, re\rangle \quad \text{and the word itself } \langle where \rangle $$
+*   **Vector Construction:** During training, FastText maintains separate embedding weights for every sub-string n-gram in the corpus. The final vector representation for any word is computed as the **sum** of its constituent character n-gram vectors.
+*   **Inductive Generalization to Unseen Words:** If FastText encounters an unseen word at test time (e.g., *unbelievably*), it does not collapse to a generic `<UNK>` token. Instead, it splits the unseen word into its constituent character n-grams (such as *un-*, *believ-*, and *-ably*) and sums their learned vectors. This allows the model to produce highly accurate, robust representations for out-of-vocabulary terms and spelling mistakes.
 
 ### 5.5.2. GloVe
-Developed by Pennington et al. at Stanford in 2014, **GloVe (Global Vectors for Word Representation)** bridges the gap between count-based models (like PPMI) and prediction-based models (like Word2Vec).
-*   **The Word2Vec Critique:** Word2Vec is a local sliding-window model, meaning it sweeps through the corpus and only learns from immediate, local context pairs. It does not leverage the vast, global co-occurrence statistics of the entire corpus simultaneously, which can lead to suboptimal training efficiency on massive datasets.
-*   **The GloVe Solution:** GloVe operates directly on the global co-occurrence matrix $X$ of the entire corpus. It is built on a simple yet profound mathematical insight: the relationship between two words can be captured by looking at the **ratio of their co-occurrence probabilities** with a set of probe words.
-*   *Example of Probability Ratios:* Suppose we want to capture the semantic difference between *ice* and *steam* using a probe word $k$:
-    *   If $k = 	ext{solid}$: $P(	ext{solid}|	ext{ice})$ is high, while $P(	ext{solid}|	ext{steam})$ is low. The ratio $\dfrac{P(	ext{solid}|	ext{ice})}{P(	ext{solid}|	ext{steam})}$ will be very large (much greater than $1$).
-    *   If $k = 	ext{gas}$: $P(	ext{gas}|	ext{ice})$ is low, while $P(	ext{gas}|	ext{steam})$ is high. The ratio will be very small (close to $0$).
-    *   If $k = 	ext{water}$: Both probabilities are high, making the ratio close to $1$.
-    *   If $k = 	ext{fashion}$: Both probabilities are low, making the ratio close to $1$.
-*   **Optimization Objective:** GloVe trains its word vectors $\overrightarrow{w}_i$ and context vectors $\overrightarrow{w}'_j$ to directly match the logarithm of these global co-occurrence probabilities:
+Developed by Pennington et al. at Stanford in 2014, **GloVe (Global Vectors for Word Representation)** bridges the gap between traditional global count-based models (like PPMI) and local prediction-based models (like Word2Vec).
+
+*   **The Local Window Critique:** Word2Vec relies on a sliding local window, sweeping across the text sequentially. This means it only updates weights based on local co-occurrences, ignoring the global statistical properties of the entire corpus simultaneously. This makes it computationally inefficient on massive web-scale datasets.
+*   **The GloVe Solution:** GloVe operates directly on the global, corpus-wide word-word co-occurrence matrix $X$, where $X_{i,j}$ records the total number of times word $i$ co-occurs near word $j$ across the entire corpus.
+*   **Ratios of Co-occurrence Probabilities:** The fundamental mathematical insight of GloVe is that the true semantic relationship between two words (e.g., $i = \text{ice}$ and $j = \text{steam}$) is best captured by looking at the **ratio of their co-occurrence probabilities** with a set of probe words $k$. Let $P(k|w)$ represent the probability of probe word $k$ co-occurring with word $w$ (calculated as $X_{w,k}/\sum_{m} X_{w,m}$):
+
+| Probe Word $k$ | $P(k \mid \text{ice})$ | $P(k \mid \text{steam})$ | Ratio $\dfrac{P(k \mid \text{ice})}{P(k \mid \text{steam})}$ | Semantic Implications |
+| :--- | :---: | :---: | :---: | :--- |
+| **solid** | Large | Small | **Very Large** ($>1$) | Closely associated with *ice*, not *steam* |
+| **gas** | Small | Large | **Very Small** ($<1$) | Closely associated with *steam*, not *ice* |
+| **water** | Large | Large | **Close to $1$** | Associated equally with both |
+| **fashion** | Small | Small | **Close to $1$** | Completely unrelated to both |
+
+*   **The Optimization Objective:** GloVe forces the dot product of word vectors $\overrightarrow{w}_i$ and context vectors $\overrightarrow{w}'_j$ to directly match the logarithm of their global co-occurrence count:
     $$ \overrightarrow{w}_i \cdot \overrightarrow{w}'_j + b_i + b'_j = \log X_{i,j} $$
-    Where $b_i$ and $b'_j$ are word-specific bias terms. This allows GloVe to train incredibly fast on large corpora while capturing global, structural semantic dimensions.
+    Where $b_i$ and $b'_j$ are word-specific bias terms. This objective allows GloVe to train incredibly fast on massive datasets, capturing both global, corpus-wide statistical dimensions and fine-grained relational syntax.
