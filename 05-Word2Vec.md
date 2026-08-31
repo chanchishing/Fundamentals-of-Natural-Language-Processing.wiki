@@ -35,27 +35,32 @@ To estimate the probability that a context word $c$ occurs near a target word $w
 
 #### Step 1: Geometric Overlap (Dot Product)
 First, we measure the geometric similarity of the two vectors using their **dot product**:
-$$ 	ext{similarity}(\overrightarrow{c}, \overrightarrow{w}) = \overrightarrow{c} \cdot \overrightarrow{w} $$
+
+$$\text{similarity}(\overrightarrow{c}, \overrightarrow{w}) = \overrightarrow{c} \cdot \overrightarrow{w}$$
+
 Because our vectors are not normalized to unit length during training, this dot product can range from $-\infty$ to $+\infty$.
 
 #### Step 2: Probabilistic Scaling (The Logistic Sigmoid Function)
-To squash this unbounded similarity score into a valid probability, we pass the dot product through the **logistic sigmoid function** $\sigma(x)$:
-$$ \sigma(x) = \dfrac{1}{1 + e^{-x}} $$
+To squash this unbounded similarity score into a valid probability, we pass the dot product through the **logistic sigmoid function** 
 
-This Squashing function has highly intuitive properties for an AP-Math student:
-*   As $x 	o +\infty$, $e^{-x} 	o 0 \implies \sigma(x) 	o 1$. If two vectors point in nearly the same direction and have large magnitudes, their co-occurrence probability approaches $100\%$.
-*   As $x 	o 0$, $e^{-0} = 1 \implies \sigma(0) = \dfrac{1}{2}$. If two vectors are orthogonal ($90^\circ$ apart), the dot product is $0$, meaning there is a $50/50$ chance of co-occurrence (equivalent to a random guess).
-*   As $x 	o -\infty$, $e^{-x} 	o +\infty \implies \sigma(x) 	o 0$. If two vectors point in opposite directions, their co-occurrence probability approaches $0\%$.
+$$ \sigma(x) = \dfrac{1}{1 + e^{-x}} \text{~;~~where $x=\overrightarrow{c} \cdot \overrightarrow{w}$} $$
+
+*   As $x 	\to +\infty$, $e^{-x} 	\to 0 \implies \sigma(x) 	\to 1$. If two vectors point in nearly the same direction and have large magnitudes, their co-occurrence probability approaches $1.0$.
+*   As $x 	\to 0$, $e^{-0} = 1 \implies \sigma(0) = \dfrac{1}{2}$. If two vectors are orthogonal ($90^\circ$ apart), the dot product is $0$, meaning there is a $50/50$ chance of co-occurrence (equivalent to a random guess).
+*   As $x 	\to -\infty$, $e^{-x} 	\to +\infty \implies \sigma(x) 	\to 0$. If two vectors point in opposite directions, their co-occurrence probability approaches $0.0$.
 
 #### Step 3: Positive Probability Formulation
 The probability that context word $c$ is a real, positive neighbor of target word $w$ is defined as:
+
 $$ P(+|w,c) = \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) = \dfrac{1}{1 + e^{-\overrightarrow{c} \cdot \overrightarrow{w}}} $$
 
 #### Step 4: Negative Probability Formulation
 Conversely, the probability that word $c$ is a negative sample (a randomly drawn noise word that did not naturally occur with $w$) is the complement:
+
 $$ P(-|w,c) = 1 - P(+|w,c) = 1 - \sigma(\overrightarrow{c} \cdot \overrightarrow{w}) $$
 
 Using the algebraic identity $1 - \sigma(x) = \sigma(-x)$, we can express the negative probability elegantly as:
+
 $$ P(-|w,c) = \sigma(-\overrightarrow{c} \cdot \overrightarrow{w}) = \dfrac{1}{1 + e^{\overrightarrow{c} \cdot \overrightarrow{w}}} $$
 
 ### 5.2.3. Multi-Word Context Probability
@@ -70,16 +75,16 @@ $$ P(c_{1:2C}|w) = \prod_{i=1}^{2C} P(+|w, c_i) = \prod_{i=1}^{2C} \sigma(\overr
 ### 5.3.1. Positive and Negative Sample Generation
 During training, we sweep through our raw text corpus to generate positive and negative training instances.
 1.  **Positive Samples:** For every sliding window position, we extract the center target word $w$ and its actual neighbor context words $c$. Each observed pair generates a positive training sample $(w, c)$ labeled with $y = 1$.
-2.  **Negative Samples:** If we only trained our model on positive samples, the optimization would trivialise: the model could simply make all vector coordinates infinitely large and identical, yielding a similarity of $+\infty$ and a probability of $100\%$ for every pair. To prevent this, we must feed the model **negative samples** labeled with $y = 0$. For every true positive pair $(w, c)$, we generate $k$ negative pairs $(w, n_j)$ by pairing target word $w$ with a random noise word $n_j$ drawn from the vocabulary.
+2.  **Negative Samples:** If we only trained our model on positive samples, the optimization would trivialise: the model could simply make all vector coordinates infinitely large and identical, yielding a similarity of $+\infty$ and a probability of $1.0$ for every pair. To prevent this, we must feed the model **negative samples** labeled with $y = 0$. For every true positive pair $(w, c)$, we generate $k$ negative pairs $(w, n_j)$ by pairing target word $w$ with a random noise word $n_j$ drawn from the vocabulary.
 
 #### The Weighted Unigram Noise Distribution
 To generate negative samples, we do not draw words completely uniformly from our vocabulary. If we did, we would constantly draw extremely rare words that provide very little training signal. Conversely, if we drew words based strictly on their raw unigram frequency, we would constantly draw ubiquitous grammatical particles (like *the*, *and*, *of*) that do not help the model learn semantic distinctions.
 
-To strike the perfect balance, Word2Vec draws noise words from a **weighted unigram distribution** raised to the power of $lpha = 0.75$:
+To strike the perfect balance, Word2Vec draws noise words from a **weighted unigram distribution** raised to the power of $\alpha = 0.75$:
 
-$$ P^{lpha}(w) = \dfrac{	ext{count}(w)^{lpha}}{\sum_{w'} 	ext{count}(w')^{lpha}} \quad (	ext{with } lpha = 0.75) $$
+$$ P^{\alpha}(w) = \dfrac{	\text{count}(w)^{\alpha}}{\sum_{w'} 	\text{count}(w')^{\alpha}} \quad (\text{with } \alpha = 0.75) $$
 
-**AP-Math Intuition on $lpha = 0.75$:** 
+**Math Intuition on $\alpha = 0.75$:** 
 By raising raw counts to a power less than $1.0$, we compress the probability gap between highly frequent and extremely rare words:
 *   For a very frequent word with raw probability $P(	ext{the}) = 0.09$: raising it to the power of $0.75$ shrinks its relative share to $0.09^{0.75} pprox 0.03$ (a threefold reduction in drawing frequency).
 *   For an extremely rare word with raw probability $P(	ext{platypus}) = 0.000016$: raising it to the power of $0.75$ increases its relative share to $0.000016^{0.75} pprox 0.00025$ (a fifteenfold increase in drawing frequency).
