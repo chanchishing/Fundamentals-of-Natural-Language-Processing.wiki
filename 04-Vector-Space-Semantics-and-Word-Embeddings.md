@@ -544,7 +544,7 @@ The choice of vector transformations significantly influences the spatial layout
 
 
 
-# 4: Latent Semantic Analysis (LSA)
+# 4: Dense Vector Representations - Latent Semantic Analysis (LSA)
 
 Latent Semantic Analysis (LSA)—historically known as Latent Semantic Indexing (LSI) in information retrieval 211]—is a powerful unsupervised technique that addresses the fundamental limitations of sparse, count-based vector space models. While models like TF-IDF and PPMI successfully weight term importance, they are fundamentally constrained by the **vocabulary problem**: they represent language in a high-dimensional space where words are treated as independent, orthogonal dimensions. Consequently, these models fail to capture deep semantic connections between different words that share meaning (synonymy) or to resolve words that have multiple meanings depending on context (homonymy). LSA solves these problems by applying Singular Value Decomposition (SVD) to a term-document matrix, projecting the sparse high-dimensional representation into a low-dimensional, dense latent semantic space.
 
