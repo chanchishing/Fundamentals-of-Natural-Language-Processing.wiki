@@ -10,6 +10,18 @@ The primary bottleneck in traditional machine learning is the requirement for ma
 *   **The Pseudo-Task (Pretext Task):** Instead of trying to directly "learn meaning," the model is trained on a binary classification pretext task: predicting whether a given context word $c$ is likely to occur near a target word $w$. 
 *   **Representation as a Byproduct:** We do not actually care about the classifier's ability to solve this binary prediction task. The magic of Word2Vec is that, to solve this predictive task successfully, the model is forced to learn dense, continuous coordinates (embeddings) that capture deep semantic and syntactic relationships. Once training is complete, the classifier itself is discarded, and the learned weights are extracted to serve as our word vectors.
 
+> ### 💡 Conceptual Intuition: Proximity via Gravitational Updates
+> Word2Vec operationalizes the **Distributional Hypothesis**: words used in similar contexts share meaning. But how does a simple binary classifier force static weights to encode semantics?
+> 
+> Think of gradient updates as a coordinate tug-of-war. Every time a target and context word naturally co-occur (e.g., *apricot* and *jam*), the gradient updates act as an **attraction force**, nudging their vector coordinates to point in the same direction to maximize their dot product. Conversely, when paired with random noise (e.g., *apricot* and *rudder*), the updates act as a **repulsion force**, pushing their coordinates apart.
+> 
+> Now, consider two synonyms, *apricot* and *peach*. They may never appear in the same sentence together. However, because they are semantically related, they are continuously paired with the **exact same context words** in your training corpus (such as *sweet*, *fruit*, and *delicious*). 
+> 
+> During training, *apricot* is continuously pulled closer to the coordinates of *sweet*, *fruit*, and *delicious*. Simultaneously, *peach* is pulled closer to those **exact same context vectors**. 
+> 
+> Because both fruit vectors are gravitationally pulled toward the same cluster of context vectors, they are mathematically forced to sit next to each other in the final dense vector space. Proximity in space becomes a direct mathematical proxy for similarity in meaning.
+
+
 ### 5.1.2. The Skip-Gram with Negative Sampling (SGNS) Task
 Word2Vec offers two primary architectures: Continuous Bag-of-Words (CBOW) and Skip-Gram with Negative Sampling (SGNS). This section focuses on the mathematically elegant and widely-used **Skip-Gram with Negative Sampling (SGNS)** model.
 
@@ -238,7 +250,9 @@ $$ \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \dfrac{\partial L
 Once training has converged across multiple epochs, we are left with our completed target matrix $W$ and context matrix $C$. Because we maintain separate embeddings for target and context roles, we must decide how to represent each word in downstream tasks:
 1. **Discard Context Weights:** We discard the context matrix $C$ entirely and use only the target vectors $\overrightarrow{w}_i$ from matrix $W$. This is the standard, most common approach in practical NLP applications.
 2. **Vector Addition:** We sum the target and context vectors for each word to produce our final representation:
-   $$ \overrightarrow{v}_i = \overrightarrow{w}_i + \overrightarrow{c}_i $$
+
+   $$\overrightarrow{v}_i = \overrightarrow{w}_i + \overrightarrow{c}_i$$
+
    Empirically, this addition-based pooling acts as a regularizer, combining the target and context characteristics of each word to produce a slightly smoother, more robust vector representation.
 
 ## 5.5. Alternative Static Embeddings
@@ -249,7 +263,9 @@ While Word2Vec is computationally simple and powerful, it suffers from two major
 Developed by Bojanowski et al. at Facebook in 2017, **FastText** is an extension of the Word2Vec skip-gram model that solves these limitations by representing words as a bag of **character n-grams**.
 *   **The Character n-gram Representation:** FastText adds special boundary symbols `\langle` and `\rangle` to each word to capture prefixes and suffixes, and then extracts all character n-grams of length $n$.
 *   *Example of Character n-grams:* For $n = 3$ (character trigrams), the word *where* is represented by the sequence of sub-strings:
-    $$ \langle wh, \,\, hye, \,\, ere, \,\, re\rangle \quad \text{and the word itself } \langle where \rangle $$
+
+    $$\langle wh, \,\, hye, \,\, ere, \,\, re\rangle \quad \text{and the word itself } \langle where \rangle$$
+
 *   **Vector Construction:** During training, FastText maintains separate embedding weights for every sub-string n-gram in the corpus. The final vector representation for any word is computed as the **sum** of its constituent character n-gram vectors.
 *   **Inductive Generalization to Unseen Words:** If FastText encounters an unseen word at test time (e.g., *unbelievably*), it does not collapse to a generic `<UNK>` token. Instead, it splits the unseen word into its constituent character n-grams (such as *un-*, *believ-*, and *-ably*) and sums their learned vectors. This allows the model to produce highly accurate, robust representations for out-of-vocabulary terms and spelling mistakes.
 
@@ -258,7 +274,7 @@ Developed by Pennington et al. at Stanford in 2014, **GloVe (Global Vectors for 
 
 *   **The Local Window Critique:** Word2Vec relies on a sliding local window, sweeping across the text sequentially. This means it only updates weights based on local co-occurrences, ignoring the global statistical properties of the entire corpus simultaneously. This makes it computationally inefficient on massive web-scale datasets.
 *   **The GloVe Solution:** GloVe operates directly on the global, corpus-wide word-word co-occurrence matrix $X$, where $X_{i,j}$ records the total number of times word $i$ co-occurs near word $j$ across the entire corpus.
-*   **Ratios of Co-occurrence Probabilities:** The fundamental mathematical insight of GloVe is that the true semantic relationship between two words (e.g., $i = \text{ice}$ and $j = \text{steam}$) is best captured by looking at the **ratio of their co-occurrence probabilities** with a set of probe words $k$. Let $P(k|w)$ represent the probability of probe word $k$ co-occurring with word $w$ (calculated as $X_{w,k}/\sum_{m} X_{w,m}$):
+*   **Ratios of Co-occurrence Probabilities:** The fundamental mathematical insight of GloVe is that the true semantic relationship between two words (e.g., $i = \text{ice}$ and $j = \text{steam}$) is best captured by looking at the **ratio of their co-occurrence probabilities** with a set of probe words $k$. Let $P(k|w)$ represent the probability of probe word $k$ co-occurring with word $w$ (calculated as $\dfrac{X_{w,k}}{\sum\limits_{m} X_{w,m}}$):
 
 | Probe Word $k$ | $P(k \mid \text{ice})$ | $P(k \mid \text{steam})$ | Ratio $\dfrac{P(k \mid \text{ice})}{P(k \mid \text{steam})}$ | Semantic Implications |
 | :--- | :---: | :---: | :---: | :--- |
@@ -268,5 +284,8 @@ Developed by Pennington et al. at Stanford in 2014, **GloVe (Global Vectors for 
 | **fashion** | Small | Small | **Close to $1$** | Completely unrelated to both |
 
 *   **The Optimization Objective:** GloVe forces the dot product of word vectors $\overrightarrow{w}_i$ and context vectors $\overrightarrow{w}'_j$ to directly match the logarithm of their global co-occurrence count:
-    $$ \overrightarrow{w}_i \cdot \overrightarrow{w}'_j + b_i + b'_j = \log X_{i,j} $$
-    Where $b_i$ and $b'_j$ are word-specific bias terms. This objective allows GloVe to train incredibly fast on massive datasets, capturing both global, corpus-wide statistical dimensions and fine-grained relational syntax.
+
+$$\overrightarrow{w}\_i \cdot \overrightarrow{w}'\_j + b_i + b'_j = \log X_{i,j}$$
+
+  Where $b_i$ and $b'_j$ are word-specific bias terms. This objective allows GloVe to train incredibly fast on massive datasets, capturing both global, corpus-wide statistical dimensions and fine-grained relational syntax.
+
