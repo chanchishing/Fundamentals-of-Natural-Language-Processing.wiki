@@ -366,9 +366,11 @@ To analyze the global taxonomic structure encoded within a vector space, we can 
 #### Mathematical Step-by-Step Construction Algorithm:
 1. **Initialization:** Treat each of the $M$ word vectors in the vocabulary as a standalone leaf node in a tree.
 2. **Find the Closest Pair:** Calculate the pairwise cosine similarities between all active nodes in the pool. Find the two nodes with the highest similarity score, breaking ties arbitrarily. 
-   * *Example:* Suppose the algorithm identifies the vectors for *wrist* ($\overrightarrow{w}_{\text{wrist}}$) and *ankle* ($\overrightarrow{w}_{\text{ankle}}$) as the closest pair in the space.
+   * *Example:* Suppose the algorithm identifies the vectors for *wrist* ($\overrightarrow{w}\_{\text{wrist}}$) and *ankle* ($\overrightarrow{w}\_{\text{ankle}}$) as the closest pair in the space.
 3. **Merge and Average:** Create a new parent node in the tree that links these two child nodes. Calculate the embedding vector for this new parent node by taking the element-wise average of the child vectors:
-   $$ \overrightarrow{p} = \dfrac{\overrightarrow{w}_{\text{wrist}} + \overrightarrow{w}_{\text{ankle}}}{2} $$
+
+   $$\overrightarrow{p} = \dfrac{\overrightarrow{w}\_{\text{wrist}} + \overrightarrow{w}\_{\text{ankle}}}{2}$$
+
 4. **Update Pool:** Remove the original child nodes (*wrist* and *ankle*) from the active pool of candidates and insert the newly created parent node representing the *wrist-ankle* cluster.
 5. **Iterate:** Repeat Steps 2 through 4. In the next iteration, the algorithm might find that *shoulder* is the closest active vector to the parent node vector $\overrightarrow{p}$, merging them to form a larger *limb* cluster. 
 6. **Termination:** Continue this pairwise merging process until only a single root node remains, uniting the entire vocabulary. 
@@ -390,9 +392,9 @@ $$\begin{alignat*}{4}
 && \overrightarrow{d} &\approx \overrightarrow{b} - \overrightarrow{a} + \overrightarrow{c} \quad && \text{Solve for the target vector} \\
 \end{alignat*}$$
 
-Because the resulting mathematically combined vector is highly unlikely to land exactly on any existing vocabulary word's coordinates, we find the predicted word $\hat{b}^*$ by searching for the nearest neighbor in our vocabulary using cosine similarity:
+Because the resulting mathematically combined vector is highly unlikely to land exactly on any existing vocabulary word's coordinates, we find the predicted word $\hat{d}^*$ by searching for the nearest neighbor in our vocabulary using cosine similarity:
 
-$$ \hat{b}^* = \underset{x \in V}{\text{argmax}} \,\, \text{cosine}(x, \,\, \overrightarrow{b} - \overrightarrow{a} + \overrightarrow{c}) $$
+$$\hat{d}^* = \underset{x \in V}{\text{argmax}} ~ \text{cosine}(x, \overrightarrow{b} - \overrightarrow{a} + \overrightarrow{c})$$
 
 #### Relational Examples:
 1. **Lexical Gender:** $\overrightarrow{\text{king}} - \overrightarrow{\text{man}} + \overrightarrow{\text{woman}} \approx \overrightarrow{\text{queen}}$.
@@ -401,6 +403,6 @@ $$ \hat{b}^* = \underset{x \in V}{\text{argmax}} \,\, \text{cosine}(x, \,\, \ove
 
 ### 6.4.2. Limitations, Caveats, and Cognitive Critiques
 While the parallelogram model's ability to solve analogies is mathematically elegant and historically celebrated, researchers have identified several critical caveats and limitations:
-* **The Input Word Exclusion Rule:** If the nearest neighbor search is conducted over the entire vocabulary, the argmax function in Equation 5.28 will frequently return one of the input words themselves (for example, the analogy *cherry:red :: potato:x* often returns *potato* or *potatoes*). To prevent this trivial matching, the three query input words ($a$, $b$, and $c$) must be explicitly excluded from the candidate search pool.
+* **The Input Word Exclusion Rule:** If the nearest neighbor search is conducted over the entire vocabulary, the argmax function will frequently return one of the input words themselves (for example, the analogy *cherry:red :: potato:x* often returns *potato* or *potatoes*). To prevent this trivial matching, the three query input words ($a$, $b$, and $c$) must be explicitly excluded from the candidate search pool.
 * **Relation Specificity:** The parallelogram model is highly sensitive to the specific relations being tested. It performs exceptionally well on frequent words, small physical distances, and highly regular grammatical or encyclopedic relations (such as capitals or verb inflections). However, its performance drops drastically on abstract relations, lexical semantics (such as part-whole), or complex lexicographic associations.
 * **Cognitive Simplification:** Modern cognitive scientists argue that the linear offset vector calculation of the parallelogram model is too mathematically simplistic to capture the rich, dynamic human cognitive process of analogical reasoning. Human analogy-making involves structured mapping and domain alignment, which cannot be fully represented by a static, global subtraction-and-addition operation on high-dimensional vectors.
