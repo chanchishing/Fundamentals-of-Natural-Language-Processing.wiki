@@ -1,5 +1,3 @@
-# 1: Applying Word Embeddings
-
 In previous sections, we explored how semantic meaning can be represented as coordinates in dense, low-dimensional vector spaces and how these spaces are learned and evaluated. However, a fundamental question remains: *How do we leverage these continuous representation models to solve practical, real-world natural language tasks?* This section examines the transition from hand-engineered features to learned word embeddings, detailing sequence representation strategies, the mathematical mechanics of trigram language modeling with logistic regression, and the synthesis of the three foundational pillars of modern Natural Language Processing.
 
 ## 1.1. Feature Engineering vs. Representation Learning
