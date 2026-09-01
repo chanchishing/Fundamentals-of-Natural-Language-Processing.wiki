@@ -31,9 +31,9 @@ The core task of SGNS is formulated as follows:
     *   $y = 1$ ($+$) indicates that context word $c$ was indeed observed near target word $w$ (a positive sample).
     *   $y = 0$ ($-$) indicates that context word $c$ was not observed near target word $w$, but was instead drawn at random from the lexicon (a negative, noise sample).
 
-## 5.2. Probabilistic Classifier Formulation
+## 1.2. Probabilistic Classifier Formulation
 
-### 5.2.1. Target and Context Embedding Matrices
+### 1.2.1. Target and Context Embedding Matrices
 To build a classifier that operates on words, we must map discrete tokens to continuous vector spaces. Word2Vec achieves this by maintaining **two distinct embedding matrices** during training:
 1.  **Target Word Matrix $W$ ($|V| 	\times d$):** This matrix contains a $d$-dimensional target vector $\overrightarrow{w}_i$ for every word $i$ in the vocabulary when that word acts as the center target word.
 2.  **Context Word Matrix $C$ ($|V| 	\times d$):** This matrix contains a distinct $d$-dimensional context vector $\overrightarrow{c}_j$ for every word $j$ in the vocabulary when that word acts as a surrounding context word.
@@ -42,7 +42,7 @@ Here, $d$ represents the vector dimensionality (typically a hyperparameter in th
 
 **Why Two Matrices?** Maintaining two separate matrices for the same vocabulary prevents a word vector from undergoing self-reinforcing, circular updates during gradient descent, which significantly simplifies the optimization math and stabilizes training. Once training is complete, we discard the context matrix $C$ and use the target matrix $W$ as our final word embeddings.
 
-### 5.2.2. Logistic/Sigmoid Formulation of Pairwise Similarity
+### 1.2.2. Logistic/Sigmoid Formulation of Pairwise Similarity
 To estimate the probability that a context word $c$ occurs near a target word $w$, we need a mathematical function that takes their respective vectors, $\overrightarrow{c}$ and $\overrightarrow{w}$, and maps them to a valid probability in the range $[0, 1]$.
 
 #### Step 1: Geometric Overlap (Dot Product)
@@ -75,16 +75,16 @@ Using the algebraic identity $1 - \sigma(x) = \sigma(-x)$, we can express the ne
 
 $$ P(-|w,c) = \sigma(-\overrightarrow{c} \cdot \overrightarrow{w}) = \dfrac{1}{1 + e^{\overrightarrow{c} \cdot \overrightarrow{w}}} $$
 
-### 5.2.3. Multi-Word Context Probability
+### 1.2.3. Multi-Word Context Probability
 The Skip-Gram architecture operates under the **independence assumption**, which states that given a target word $w$, the occurrences of all surrounding context words within the window are conditionally independent of one another.
 
 Under this assumption, the joint probability of observing a complete context window of positive words $c_{1:2C}$ around target word $w$ is simply the product of their individual probabilities:
 
 $$ P(c_{1:2C}|w) = \prod_{i=1}^{2C} P(+|w, c_i) = \prod_{i=1}^{2C} \sigma(\overrightarrow{c}_i \cdot \overrightarrow{w}) $$
 
-## 5.3. The Training Mechanics of SGNS
+## 1.3. The Training Mechanics of SGNS
 
-### 5.3.1. Positive and Negative Sample Generation
+### 1.3.1. Positive and Negative Sample Generation
 During training, we sweep through our raw text corpus to generate positive and negative training instances.
 1.  **Positive Samples:** For every sliding window position, we extract the center target word $w$ and its actual neighbor context words $c$. Each observed pair generates a positive training sample $(w, c)$ labeled with $y = 1$.
 2.  **Negative Samples:** If we only trained our model on positive samples, the optimization would trivialise: the model could simply make all vector coordinates infinitely large and identical, yielding a similarity of $+\infty$ and a probability of $1.0$ for every pair. To prevent this, we must feed the model **negative samples** labeled with $y = 0$. For every true positive pair $(w, c)$, we generate $k$ negative pairs $(w, n_j)$ by pairing target word $w$ with a random noise word $n_j$ drawn from the vocabulary.
@@ -134,9 +134,9 @@ The $\alpha = 0.75$ transformation alters this distribution through a two-step m
 
 By coupling exponentiation with re-normalization over a Zipfian distribution, Word2Vec dynamically compresses the probability gap between common and rare terms. This ensures that rare words are drawn often enough to receive meaningful gradient updates, while preventing common stopwords from dominating negative sampling.
 
-### 5.3.2. The SGNS Loss Function Formulation
+### 1.3.2. The SGNS Loss Function Formulation
 
-#### 5.3.2.1. The Log-Likelihood Transformation
+#### 1.3.2.1. The Log-Likelihood Transformation
 Under the Skip-Gram with Negative Sampling (SGNS) architecture, we sliding a window of size $C$ over our text corpus. For a center target word represented by target vector $\overrightarrow{w}$, its actual neighbor context word represented by positive context vector $\overrightarrow{c}$, and $k$ randomly drawn negative noise words represented by negative context vectors $\overrightarrow{n}_1, \overrightarrow{n}_2, \dots, \overrightarrow{n}_k$, our probabilistic classifier aims to maximize the probability of true co-occurrences while maximizing the probability that the noise words do not co-occur.
 
 Using the logistic sigmoid function $\sigma(x)$ to model individual pairwise probabilities, our dual objectives are:
@@ -160,7 +160,7 @@ To solve this, we apply a natural logarithm ($\log$) to our objective function. 
 
 $$ \log(\text{Objective}) = \log~\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) + \sum_{j=1}^k \log~\sigma(-\overrightarrow{n}_j \cdot \overrightarrow{w}) $$
 
-#### 5.3.2.2. The Loss Minimization Objective
+#### 1.3.2.2. The Loss Minimization Objective
 While probabilistic theory frames learning as *maximizing likelihood*, standard gradient-based optimization algorithms (such as Stochastic Gradient Descent) are architected to *minimize a loss function*. 
 
 To align our probabilistic goal with gradient descent mechanics, we multiply our log-likelihood objective by $-1$. This defines our final **SGNS Loss Function ($L_{\text{SGNS}}$)** for a single training step, which we seek to minimize:
@@ -169,9 +169,9 @@ $$ L_{\text{SGNS}} = -\log~\sigma(\overrightarrow{c} \cdot \overrightarrow{w}) -
 
 This loss function represents our error for a single center-context window: minimizing $L_{\text{SGNS}}$ forces the dot product similarity $\overrightarrow{c} \cdot \overrightarrow{w}$ of actual neighbors to become large and positive (maximizing positive probability), while simultaneously pushing the dot products $\overrightarrow{n}_j \cdot \overrightarrow{w}$ of noise words to become large and negative (maximizing negative probability).
 
-## 5.4. Stochastic Gradient Descent and Multi-line Weight Updates
+## 1.4. Stochastic Gradient Descent and Multi-line Weight Updates
 
-### 5.4.1. Partial Derivatives of the Loss Function
+### 1.4.1. Partial Derivatives of the Loss Function
 To train our Word2Vec embeddings, we initialize all coordinates in the target matrix $W$ and context matrix $C$ to small, random values. We then iteratively sweep through our corpus, optimizing these coordinates using **Stochastic Gradient Descent (SGD)**. 
 
 At each training step, we compute the partial derivative of our loss function $L_{\text{SGNS}}$ with respect to each of our active vectors. These partial derivatives calculate the gradient—the direction of steepest ascent in our error space. By subtracting this gradient scaled by a learning rate, we nudge our vector coordinates in the opposite direction (steepest descent) to minimize overall loss.
@@ -190,7 +190,7 @@ $$\begin{alignat*}{4}
 
 This simple result—that the derivative of $\log~\sigma(x)$ simplifies beautifully to the complement $1 - \sigma(x)$ — will serve as the foundational building block for our multi-line vector derivations.
 
-### 5.4.2. Detailed Algebraic Derivations for Vector Updates
+### 1.4.2. Detailed Algebraic Derivations for Vector Updates
 Using our calculus helper, we now derive the exact gradient of our loss function $L_{\text{SGNS}}$ with respect to the three active vectors: the target vector $\overrightarrow{w}$, the positive context vector $\overrightarrow{c}$, and any specific negative context vector $\overrightarrow{n}_i$.
 
 #### Derivation 1: Gradient with respect to the Target Vector $\overrightarrow{w}$
@@ -246,7 +246,7 @@ $$ \overrightarrow{c} \leftarrow \overrightarrow{c} - \eta \dfrac{\partial L_{\t
 
 $$ \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \dfrac{\partial L_{\text{SGNS}}}{\partial \overrightarrow{n}_i} \implies \overrightarrow{n}_i \leftarrow \overrightarrow{n}_i - \eta \left( \sigma(\overrightarrow{n}_i \cdot \overrightarrow{w}) \overrightarrow{w} \right) $$
 
-### 5.4.3. Post-Training Processing
+### 1.4.3. Post-Training Processing
 Once training has converged across multiple epochs, we are left with our completed target matrix $W$ and context matrix $C$. Because we maintain separate embeddings for target and context roles, we must decide how to represent each word in downstream tasks:
 1. **Discard Context Weights:** We discard the context matrix $C$ entirely and use only the target vectors $\overrightarrow{w}_i$ from matrix $W$. This is the standard, most common approach in practical NLP applications.
 2. **Vector Addition:** We sum the target and context vectors for each word to produce our final representation:
@@ -255,9 +255,9 @@ Once training has converged across multiple epochs, we are left with our complet
 
    Empirically, this addition-based pooling acts as a regularizer, combining the target and context characteristics of each word to produce a slightly smoother, more robust vector representation.
 
-## 5.5. Alternative Static Embeddings
+## 2.1. Alternative Static Embeddings
 
-### 5.5.1. FastText
+### 2.1.1. FastText
 While Word2Vec is computationally simple and powerful, it suffers from two major limitations: the **Out-of-Vocabulary (OOV)** problem, and poor generalization on morphologically rich languages (like Finnish or Turkish).
 
 Developed by Bojanowski et al. at Facebook in 2017, **FastText** is an extension of the Word2Vec skip-gram model that solves these limitations by representing words as a bag of **character n-grams**.
@@ -269,7 +269,7 @@ Developed by Bojanowski et al. at Facebook in 2017, **FastText** is an extension
 *   **Vector Construction:** During training, FastText maintains separate embedding weights for every sub-string n-gram in the corpus. The final vector representation for any word is computed as the **sum** of its constituent character n-gram vectors.
 *   **Inductive Generalization to Unseen Words:** If FastText encounters an unseen word at test time (e.g., *unbelievably*), it does not collapse to a generic `<UNK>` token. Instead, it splits the unseen word into its constituent character n-grams (such as *un-*, *believ-*, and *-ably*) and sums their learned vectors. This allows the model to produce highly accurate, robust representations for out-of-vocabulary terms and spelling mistakes.
 
-### 5.5.2. GloVe
+### 2.1.2. GloVe
 Developed by Pennington et al. at Stanford in 2014, **GloVe (Global Vectors for Word Representation)** bridges the gap between traditional global count-based models (like PPMI) and local prediction-based models (like Word2Vec).
 
 *   **The Local Window Critique:** Word2Vec relies on a sliding local window, sweeping across the text sequentially. This means it only updates weights based on local co-occurrences, ignoring the global statistical properties of the entire corpus simultaneously. This makes it computationally inefficient on massive web-scale datasets.
