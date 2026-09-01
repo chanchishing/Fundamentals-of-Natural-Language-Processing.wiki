@@ -544,31 +544,34 @@ Probability (1 x |V|):   [                      ec{p}                       ]
 ```
 
 #### Step 1: Input Vector Construction
-Let the preceding context consist of two words, $w_{t-2}$ and $w_{t-1}$. We retrieve their respective $1 	imes d$ pre-trained word embeddings, $\overrightarrow{e}_{t-2}$ and $\overrightarrow{e}_{t-1}$, and concatenate them into a single row vector $\overrightarrow{x}$ of size $1 	imes 2d$:
+Let the preceding context consist of two words, $w_{t-2}$ and $w_{t-1}$. We retrieve their respective $1 	\times d$ pre-trained word embeddings, $\overrightarrow{e}\_{t-2}$ and $\overrightarrow{e}\_{t-1}$, and concatenate them into a single row vector $\overrightarrow{x}$ of size $1 	\times 2d$:
+
 $$ \overrightarrow{x} = [\overrightarrow{e}_{t-2}, \,\, \overrightarrow{e}_{t-1}] $$
 
 #### Step 2: Logit Projection
-To calculate a score (logit) for every possible word in our vocabulary $V$ acting as the next word, we right-multiply the input vector $\overrightarrow{x}$ by a trained language modeling weight matrix $W_{	ext{LM}}$ of size $2d 	imes |V|$:
-$$ \overrightarrow{z} = \overrightarrow{x} W_{	ext{LM}} $$
+To calculate a score (logit) for every possible word in our vocabulary $V$ acting as the next word, we right-multiply the input vector $\overrightarrow{x}$ by a trained language modeling weight matrix $W\_{	\text{LM}}$ of size $2d 	\times |V|$:
+
+$$ \overrightarrow{z} = \overrightarrow{x} W_{	\text{LM}} $$
+
 Where:
-*   $W_{	ext{LM}}$ is the parameter matrix of size $2d 	imes |V|$ to be learned.
-*   $\overrightarrow{z}$ is a logit row vector of size $1 	imes |V|$, where coordinate $z_i$ represents the raw, unnormalized score for vocabulary word $i$.
+*   $W_{	\text{LM}}$ is the parameter matrix of size $2d 	\times |V|$ to be learned.
+*   $\overrightarrow{z}$ is a logit row vector of size $1 	\times |V|$, where coordinate $z_i$ represents the raw, unnormalized score for vocabulary word $i$.
 
 #### Step 3: Probability Estimation (The Softmax Layer)
 To convert these raw logits into a valid probability distribution where all elements are positive and sum to $1.0$, we pass the logit vector $\overrightarrow{z}$ through the **softmax function**:
 
-$$ P(w_t = i \mid w_{t-2}, w_{t-1}) = p_i = \dfrac{e^{z_i}}{\sum_{j=1}^{|V|} e^{z_j}} $$
+$$ P(w_t = i \mid w_{t-2}, w_{t-1}) = p_i = \dfrac{e^{z_i}}{\sum\limits_{j=1}^{|V|} e^{z_j}} $$
 
 This mathematical scaling guarantees that the model produces a valid probability distribution over the entire vocabulary $V$.
 
 #### Training via Cross-Entropy Minimization
-To train the parameters in $W_{	ext{LM}}$, we sweep a sliding context window over a large text corpus. For each step, we construct our input $\overrightarrow{x}$ from the first two words and define our target next word $w_t$. We represent the true target word using a **one-hot encoded vector** $\overrightarrow{y}$ of size $1 	imes |V|$, where the coordinate of the actual word is set to $1$ and all other coordinates are set to $0$.
+To train the parameters in $W_{	\text{LM}}$, we sweep a sliding context window over a large text corpus. For each step, we construct our input $\overrightarrow{x}$ from the first two words and define our target next word $w_t$. We represent the true target word using a **one-hot encoded vector** $\overrightarrow{y}$ of size $1 	\times |V|$, where the coordinate of the actual word is set to $1$ and all other coordinates are set to $0$.
 
-We optimize the weights in $W_{	ext{LM}}$ by minimizing the **cross-entropy loss function** $L_{	ext{CE}}$ using Stochastic Gradient Descent:
+We optimize the weights in $W_{	\text{LM}}$ by minimizing the **cross-entropy loss function** $L_{	\text{CE}}$ using Stochastic Gradient Descent:
 
-$$ L_{	ext{CE}} = -\sum_{i=1}^{|V|} y_i \log p_i = -\log p_{	ext{target}} $$
+$$ L_{	\text{CE}} = -\sum_{i=1}^{|V|} y_i \log ~ p_i = -\log ~ p_{	\text{target}} $$
 
-During backpropagation, the gradients flow back through the softmax and matrix multiplication, adjusting the weights in $W_{	ext{LM}}$ to maximize the predicted probability of the true next word.
+During backpropagation, the gradients flow back through the softmax and matrix multiplication, adjusting the weights in $W_{	\text{LM}}$ to maximize the predicted probability of the true next word.
 
 ### 7.3.3. The Pre-train and Fine-tune Paradigm
 The development of this architecture introduces the highly influential **pre-train and fine-tune paradigm** in natural language processing:
