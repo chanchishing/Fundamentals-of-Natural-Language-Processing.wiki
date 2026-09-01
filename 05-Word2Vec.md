@@ -1,10 +1,10 @@
-# 5: Word2Vec
+# 1: Word2Vec
 
 Word2Vec represents a monumental shift in natural language processing, transitioning the field from static, count-based sparse representations (like TF-IDF and PPMI) and global matrix decompositions (like Latent Semantic Analysis) to prediction-based, gradient-driven representation learning. Developed by Mikolov et al. in 2013, Word2Vec is a framework that frames representation learning as a self-supervised classification problem. Rather than performing heavy, global matrix computations, Word2Vec processes a raw text corpus incrementally, updating word coordinates to maximize predictive accuracy.
 
-## 5.1. Classification as a Paradigm for Embedding Learning
+## 1.1. Classification as a Paradigm for Embedding Learning
 
-### 5.1.1. Self-Supervised Learning from Raw Text
+### 1.1.1. Self-Supervised Learning from Raw Text
 The primary bottleneck in traditional machine learning is the requirement for massive, human-annotated training datasets. Word2Vec overcomes this bottleneck by utilizing **self-supervised learning**. 
 *   **The Self-Supervised Concept:** Self-supervised learning is a paradigm where training labels are extracted automatically from the structure of the input data itself, completely eliminating the need for manual human annotation.
 *   **The Pseudo-Task (Pretext Task):** Instead of trying to directly "learn meaning," the model is trained on a binary classification pretext task: predicting whether a given context word $c$ is likely to occur near a target word $w$. 
@@ -22,7 +22,7 @@ The primary bottleneck in traditional machine learning is the requirement for ma
 > Because both fruit vectors are gravitationally pulled toward the same cluster of context vectors, they are mathematically forced to sit next to each other in the final dense vector space. Proximity in space becomes a direct mathematical proxy for similarity in meaning.
 
 
-### 5.1.2. The Skip-Gram with Negative Sampling (SGNS) Task
+### 1.1.2. The Skip-Gram with Negative Sampling (SGNS) Task
 Word2Vec offers two primary architectures: Continuous Bag-of-Words (CBOW) and Skip-Gram with Negative Sampling (SGNS). This section focuses on the mathematically elegant and widely-used **Skip-Gram with Negative Sampling (SGNS)** model.
 
 The core task of SGNS is formulated as follows:
