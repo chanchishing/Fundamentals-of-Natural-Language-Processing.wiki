@@ -1,5 +1,3 @@
-# 1: Introduction to Vector Semantics
-
 ## 1.1. Foundations of Word Meaning
 
 ### 1.1.1. Lemmas, Senses, and Wordforms
