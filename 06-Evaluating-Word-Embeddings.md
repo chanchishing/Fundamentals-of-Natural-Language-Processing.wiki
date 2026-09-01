@@ -1,5 +1,3 @@
-# 6: Evaluating Word Embeddings
-
 With the emergence of numerous vector space architectures—ranging from sparse, count-based representations to dense, predictive learning models—the field of Natural Language Processing requires rigorous, standardized methods to assess embedding quality. The common mathematical language of the vector space model provides a unique opportunity to apply identical evaluation frameworks across highly diverse algorithms. This section explores the dual paradigms of intrinsic and extrinsic evaluation, analyzes similarity and association metrics, details spatial visualization techniques, and evaluates relational reasoning using vector arithmetic.
 
 ## 1.1. Evaluation Paradigms
